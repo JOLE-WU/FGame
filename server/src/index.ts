@@ -11,7 +11,8 @@
  * (capacitor://localhost) must be able to call the deployed API.
  */
 import http from "node:http";
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, normalize, resolve } from "node:path";
 import { Actions, warmAppRankings } from "./actions";
 import { db, runMigrations } from "./db";
@@ -27,9 +28,30 @@ const SELF_ORIGIN = process.env.FGAME_PUBLIC_ORIGIN ?? `http://localhost:${PORT}
 // Published links are protected by a `sharecode` credential. A browser gets
 // an HttpOnly cookie from the page, but the iOS WKWebView loads <img> across
 // origins without that cookie, so blob/avatar URLs must carry it too.
-const BLOB_QUERY = process.env.FGAME_SHARECODE
-  ? `?sharecode=${encodeURIComponent(process.env.FGAME_SHARECODE)}`
-  : "";
+// The credential is read per request (see scopeFromRequest): the app runs
+// behind a reverse proxy, so whatever the caller sent is the reliable source —
+// the process env alone cannot know the public hostname or the caller's code.
+
+/**
+ * Per-request facts needed to build asset URLs that the *caller* can reach.
+ * The same server is hit on localhost during development, on the public
+ * gateway by the iOS shell and on the published page domain by browsers, so
+ * a single startup-time origin is always wrong for somebody.
+ */
+type RequestScope = { origin: string; sharecode: string | null };
+const requestScope = new AsyncLocalStorage<RequestScope>();
+
+/** Asset-URL context for one request; "" origin means "resolve against the caller". */
+function scopeFromRequest(req: http.IncomingMessage): RequestScope {
+  const code = new URL(req.url ?? "/", "http://localhost").searchParams.get("sharecode");
+  const sharecode = code || process.env.FGAME_SHARECODE || null;
+  const fixed = process.env.FGAME_PUBLIC_ORIGIN?.trim();
+  // Deliberately relative by default. The gateway rewrites Host to an internal
+  // sandbox address that no device can reach, so any origin guessed here is
+  // worse than none: the caller resolves "/blobs/…" itself — a browser against
+  // the page origin, the native shell against its configured API base.
+  return { origin: fixed ? fixed.replace(/\/+$/, "") : "", sharecode };
+}
 
 mkdirSync(BLOBS_DIR, { recursive: true });
 const applied = runMigrations(DRIZZLE_DIR);
@@ -74,7 +96,23 @@ const ctx: Ctx = {
   blobs: {
     async getUrl(key) {
       const p = blobPath(key);
-      return p && existsSync(p) ? `${SELF_ORIGIN}/blobs/${encodeURI(key)}${BLOB_QUERY}` : null;
+      if (!p) return null;
+      let stamp: number;
+      try {
+        stamp = statSync(p).mtimeMs;
+      } catch {
+        return null;
+      }
+      const scope = requestScope.getStore();
+      const origin = scope ? scope.origin : SELF_ORIGIN;
+      const code = scope ? scope.sharecode : (process.env.FGAME_SHARECODE ?? null);
+      const q = new URLSearchParams();
+      if (code) q.set("sharecode", code);
+      // The key is stable (avatars/<id>) while the bytes are replaced on every
+      // upload, and both WKWebView and the gateway happily serve the previous
+      // response — so the URL itself has to change.
+      q.set("v", String(Math.round(stamp)));
+      return `${origin}/blobs/${encodeURI(key)}?${q.toString()}`;
     },
     async put(key, bytes) {
       const p = blobPath(key);
@@ -220,7 +258,9 @@ async function writeResponse(web: Response, res: http.ServerResponse): Promise<v
 const server = http.createServer((req, res) => {
   void (async () => {
     try {
-      const web = await route(await toWebRequest(req));
+      const scope = scopeFromRequest(req);
+      const webReq = await toWebRequest(req);
+      const web = await requestScope.run(scope, () => route(webReq));
       await writeResponse(web, res);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);

@@ -15,7 +15,7 @@ type TouchEvent as ReactTouchEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { SafeAreaTopScrim, SafeAreaBottomScrim, oauthPublicBase, oauthSharecode, clearPersistedQueryCache } from "./sdk-shim";
+import { SafeAreaTopScrim, SafeAreaBottomScrim, oauthPublicBase, oauthSharecode, clearPersistedQueryCache, resolveMediaUrl } from "./sdk-shim";
 import { api, type ApiResponse } from "./api";
 import { isNativePlatform, openPlatformLoginNative, onPlatformAuthCode } from "./auth-bridge";
 import { isNativeClaimAvailable, openEpicClaimNative, onClaimResult, type ClaimOffer } from "./claim-bridge";
@@ -295,8 +295,20 @@ type AvatarInfo = ApiResponse<typeof api, "getSessionUser">["avatar"];
 
 /** The account avatar: the uploaded photo, or the initial-letter placeholder. */
 function AvatarBadge({ username, avatar, size }: { username: string; avatar: AvatarInfo; size: number }) {
-  if (avatar?.imageUrl) {
-    return <img src={avatar.imageUrl} alt="" className="flex-none rounded-full bg-[var(--surface2)] object-cover" style={{ width: size, height: size }} />;
+  const src = resolveMediaUrl(avatar?.imageUrl);
+  // A URL that no longer resolves (stale host, deleted blob) must fall back to
+  // the letter placeholder instead of leaving an empty <img> hole in the card.
+  const [broken, setBroken] = useState<string | null>(null);
+  if (src && broken !== src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        onError={() => setBroken(src)}
+        className="flex-none rounded-full bg-[var(--surface2)] object-cover"
+        style={{ width: size, height: size }}
+      />
+    );
   }
   const bg = AVATAR_COLORS[username.length % AVATAR_COLORS.length] ?? "#514d40";
   const glyph = (username.trim()[0] ?? "羊").toUpperCase();

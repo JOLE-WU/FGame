@@ -40,6 +40,24 @@ const RAW_BASE =
 export const API_BASE = RAW_BASE.replace(/\/$/, "");
 
 /**
+ * Absolute URL for a server-issued asset path. The API answers with a relative
+ * "/blobs/…" whenever it was reached on a loopback host (dev, or a proxy that
+ * rewrites Host) — a browser resolves that against the page origin, but the
+ * native shell runs on capacitor://localhost and must prefix the API base.
+ */
+export function resolveMediaUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const absolute = /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("//");
+  const abs = absolute ? url : `${API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
+  // The gateway rejects asset requests without the access credential, and the
+  // native shell has no cookie — same rule as the RPC query string.
+  if (abs.startsWith(PUBLIC_API_ORIGIN) && !/[?&]sharecode=/.test(abs)) {
+    return `${abs}${abs.includes("?") ? "&" : "?"}sharecode=${encodeURIComponent(PUBLIC_API_SHARECODE)}`;
+  }
+  return abs;
+}
+
+/**
  * Third-party login (Steam OpenID) needs an https realm / return_to. The iOS
  * WKWebView runs on `capacitor://localhost`, which Steam rejects outright and
  * renders as a blank page, so callbacks must always target the public origin
