@@ -2311,13 +2311,48 @@ async function fetchSteamReviewByTitle(title: string): Promise<SteamReview | nul
 // extend it with a separator ("Minecraft: Play with Friends!" is Mojang's real
 // App Store listing for Minecraft). Titles with no standalone App Store page
 // (Netflix / Apple Arcade exclusives) simply resolve to null.
-const IOS_APP_BAD_NAME = /(unofficial|guide|companion|database|wiki|wallpaper|walkthrough|cheats?|quiz)/i;
+const IOS_APP_BAD_NAME = /(unofficial|guide|guidebook|companion|database|wiki|wallpaper|walkthrough|cheats?|quiz|trivia|emulator|ringtone)/i;
+
+// 这些词跟在标题后面时，说明是同一款游戏的另一个发行版本，而不是续作：
+// "XCOM 2 Collection"、"Dead Cells: Netflix Edition"、"Balatro+"。列表必须
+// 保守——"Hades' Star" 的 star 不在里面，它是一款独立游戏。
+const IOS_EDITION_WORDS =
+  /^(collection|collections|remastered|remaster|definitive|deluxe|complete|ultimate|enhanced|gold|goty|game of the year|final cut|netflix|apple arcade|plus|hd|classic|anniversary|legacy|edition|mobile|director s cut)\b/i;
 
 type IosPort = { appId: string; name: string };
 
-function matchIosCandidate(title: string, results: Record<string, unknown>[]): IosPort | null {
-  const want = normName(baseTitle(title));
-  if (!want) return null;
+/** 0 = 不是同一款游戏。分数只用于在多个候选里挑最可信的那个。 */
+export function iosTitleScore(want: string, name: string): number {
+  const w = normName(baseTitle(want));
+  if (!w) return 0;
+  const raw = name.replace(/\s*\+\s*$/, "").trim();
+  const c = normName(raw);
+  if (!c) return 0;
+  if (c === w) return 100;
+  // normName 把撇号换成了空格："Sid Meier's Civilization VI" -> sid meier s ...，
+  // 所有格前缀可能不止一层，所以整段剥掉再比。
+  // "Sid Meier's Civilization® VI" 归一化后是 "sid meier s civilization vi"：
+  // 前缀以 " s" 收尾就说明是「某某的」这种所有格修饰，不是标题的一部分。
+  if (c.endsWith(" " + w) && c.slice(0, c.length - w.length - 1).trimEnd().endsWith(" s")) return 96;
+  // 定冠词两个方向都要认：库里是 "The Witness"、商店里叫 "Witness"，反之亦然。
+  if (c.replace(/^the /, "") === w || w.replace(/^the /, "") === c) return 94;
+  if (c.startsWith(w + " ")) {
+    const rest = c.slice(w.length + 1);
+    if (IOS_EDITION_WORDS.test(rest)) return 92;
+  }
+  // 冒号后可以接副标题（"Minecraft: Play with Friends!"、"OXENFREE: Netflix Edition"）；
+  // 破折号则必须跟版本词——"Rime - room escape game -" 是个同名的小解谜游戏，
+  // 不是 Rime 的移植版，旧规则就是在这里误判的。
+  const wp = normNameKeepPunct(baseTitle(want)).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const cp = normNameKeepPunct(raw);
+  if (new RegExp(`^${wp}\\s*:`).test(cp)) return 88;
+  const dashed = cp.match(new RegExp(`^${wp}\\s*[-–—]\\s*(.+)$`));
+  if (dashed?.[1] && IOS_EDITION_WORDS.test(dashed[1])) return 90;
+  return 0;
+}
+
+function pickIosPort(want: string, results: Record<string, unknown>[]): { score: number; port: IosPort } | null {
+  let best: { score: number; port: IosPort } | null = null;
   for (const r of results) {
     const name = String(r.trackName ?? "");
     if (!name || IOS_APP_BAD_NAME.test(name)) continue;
@@ -2325,16 +2360,27 @@ function matchIosCandidate(title: string, results: Record<string, unknown>[]): I
     if (!/games?/i.test(genres)) continue;
     const trackId = r.trackId;
     if (typeof trackId !== "number" || !Number.isFinite(trackId)) continue;
-    // "Stardew Valley+" is the Apple Arcade build of the same game, so a
-    // trailing plus is stripped before the exact comparison.
-    if (normName(name.replace(/\s*\+\s*$/, "")) === want) return { appId: String(trackId), name };
-    // Sequel/spin-off protection: only a separator may follow the title
-    // ("Minecraft: …"), never another word ("Hades' Star").
-    if (new RegExp(`^${want}\\s*[:+\\-–—]`).test(normNameKeepPunct(name))) {
-      return { appId: String(trackId), name };
-    }
+    const score = iosTitleScore(want, name);
+    if (score > 0 && (!best || score > best.score)) best = { score, port: { appId: String(trackId), name } };
   }
-  return null;
+  return best;
+}
+
+/** App Store 的检索是字面匹配，"Divinity: Original Sin 2" 这种长标题、
+ *  "Sid Meier's Civilization VI" 这种带所有格前缀的标题都会搜不到，
+ *  所以按从精确到宽松准备几个词，逐个试。 */
+function iosSearchTerms(title: string): string[] {
+  const base = baseTitle(title).trim();
+  const out: string[] = [];
+  const push = (s: string) => {
+    const v = s.replace(/\s+/g, " ").trim();
+    if (v.length >= 2 && !out.some((x) => x.toLowerCase() === v.toLowerCase())) out.push(v);
+  };
+  push(base);
+  push(base.replace(/\s*[-–:]\s*(the\s+)?(definitive|ultimate|deluxe|complete|enhanced|gold|game of the year|goty|final cut|remastered|anniversary)\b.*$/i, ""));
+  push(base.replace(/^[A-Za-z0-9.'’]+\s*['’]s\s+/i, ""));
+  push(base.split(/\s*[:：]\s*/)[0] ?? "");
+  return out.slice(0, 4);
 }
 
 // Same normalization as normName but keeps the separators, so the prefix rule
@@ -2348,39 +2394,92 @@ function normNameKeepPunct(s: string): string {
 }
 
 /** Returns the App Store release, null when there is none, or "failed" when
- *  the lookup itself broke (caller then keeps the previous cached answer). */
-async function fetchIosPortByTitle(title: string): Promise<IosPort | null | "failed"> {
+ *  the lookup itself broke (caller then keeps the previous cached answer).
+ *
+ *  早期实现只要第一个搜索词返回了结果、又没匹配上就 return null，于是
+ *  "XCOM 2"（商店里叫 "XCOM 2 Collection"）、"Divinity: Original Sin 2"
+ *  这类全被判成没有 iOS 版。现在把所有词和两个区都走完，取分数最高的候选，
+ *  只有确实没有任何可信候选时才回 null。
+ *
+ *  另一个坑：iTunes 对连续检索会限流（403/429）。一旦被限，后续请求全是空结果，
+ *  如果照常当成「没有 iOS 版」写进 30 天缓存，就会出现一整片假 miss。
+ *  所以被限时立刻停手并返回 "failed"，让调用方保留旧值、下次再试。 */
+const IOS_THROTTLE_COOLDOWN_MS = 90_000;
+let iosCoolingUntil = 0;
+
+// Steam 门店能扛 8 并发，iTunes 不行：同一个 action 有 8 个 worker 在跑，
+// 如果每个都直接打 iTunes，几秒内就会被限流。这里给 iTunes 单独一道闸门。
+const IOS_MAX_INFLIGHT = 2;
+// iTunes 没有公开配额，实测连续 300+ 请求后会开始返回空结果（不是 403）。
+// 用固定间隔把总速率压下来，比事后补救可靠。
+const IOS_MIN_GAP_MS = 250;
+let iosInflight = 0;
+let iosNextAt = 0;
+const iosWaiters: (() => void)[] = [];
+async function withIosSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (iosInflight >= IOS_MAX_INFLIGHT) {
+    await new Promise<void>((resolve) => iosWaiters.push(resolve));
+  }
+  const wait = Math.max(0, iosNextAt - Date.now());
+  iosNextAt = Math.max(Date.now(), iosNextAt) + IOS_MIN_GAP_MS;
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  iosInflight++;
+  try {
+    return await fn();
+  } finally {
+    iosInflight--;
+    iosWaiters.shift()?.();
+  }
+}
+
+async function iosSearch(
+  term: string,
+  cc: "us" | "cn",
+): Promise<Record<string, unknown>[] | "throttled"> {
+  if (Date.now() < iosCoolingUntil) return "throttled";
+  const res = await withIosSlot(() =>
+    fetch(
+      `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${cc}&entity=software&limit=25`,
+      { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(9000) },
+    ),
+  );
+  if (res.status === 429 || res.status === 403) {
+    iosCoolingUntil = Date.now() + IOS_THROTTLE_COOLDOWN_MS;
+    return "throttled";
+  }
+  if (!res.ok) return [];
+  const data = (await res.json()) as Record<string, unknown>;
+  return Array.isArray(data.results) ? (data.results as Record<string, unknown>[]) : [];
+}
+
+export async function fetchIosPortByTitle(title: string): Promise<IosPort | null | "failed"> {
   const clean = baseTitle(title).trim();
   if (clean.length < 2) return null;
+  const terms = iosSearchTerms(title);
   let sawAnswer = false;
-  const terms = [clean];
-  const short = clean.split(/\s[-–:]\s/)[0];
-  if (short && short !== clean && short.length >= 2) terms.push(short);
-  // English storefront first; the Chinese one catches titles that only exist
-  // under their localized name.
+  let best: { score: number; port: IosPort } | null = null;
   for (const cc of ["us", "cn"] as const) {
-    for (const term of terms) {
+    // 中文区只补一次原名检索：多数中文区游戏与英文同名，全量重试会平白
+    // 多出一倍的请求量，而库同步过来的标题本来就是英文。
+    const list = cc === "us" ? terms : terms.slice(0, 1);
+    for (const term of list) {
+      let results: Record<string, unknown>[] | "throttled";
       try {
-        const res = await fetch(
-          `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${cc}&entity=software&limit=15`,
-          { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(9000) },
-        );
-        if (!res.ok) continue;
-        const data = (await res.json()) as Record<string, unknown>;
-        sawAnswer = true;
-        const results = Array.isArray(data.results) ? (data.results as Record<string, unknown>[]) : [];
-        if (results.length === 0) continue;
-        const hit = matchIosCandidate(clean, results);
-        // A populated result set that yields no match means "this game is not
-        // on the App Store under this name" — stop instead of hammering the
-        // other storefront.
-        return hit;
+        results = await iosSearch(term, cc);
       } catch {
-        // network hiccup: try the next term/storefront
+        continue; // 网络抖动：换下一个词
+      }
+      if (results === "throttled") return "failed";
+      sawAnswer = true;
+      const hit = pickIosPort(clean, results);
+      if (hit && (!best || hit.score > best.score)) {
+        best = hit;
+        // 完全同名已经是最强证据，不用再花请求去证伪
+        if (hit.score >= 96) return hit.port;
       }
     }
   }
-  return sawAnswer ? null : "failed";
+  return best ? best.port : sawAnswer ? null : "failed";
 }
 
 async function fetchEpicProductDetail(slug: string): Promise<LibGameDetail | null> {
@@ -8305,11 +8404,23 @@ export const Actions = {
           iosName: z.string().nullable(),
         }),
       ),
+      // 还有标题没轮到查 iOS（单次有条数上限），客户端可以过一会儿再来一轮。
+      iosPending: z.boolean(),
     }),
     async handler(ctx, args) {
       const db = ctx.db<typeof schema>();
       const FOUND_TTL = 180 * 24 * 3600 * 1000;
+      // iOS 的 miss 只信 3 天：批量扫描撞上 iTunes 软限流时，会把「其实有
+      // iOS 版」写成 miss，30 天太久，用户看到的就是「筛查不全」。
       const MISS_TTL = 30 * 24 * 3600 * 1000;
+      const IOS_MISS_TTL = 3 * 24 * 3600 * 1000;
+      // 一次 action 最多查这么多条 iOS：首次打开库可能有一千个标题，
+      // 全查完要七八分钟且必然撞上 iTunes 限流。超出的这次直接跳过、
+      // 不写时间戳，下次打开继续补——比写成一堆假 miss 强。
+      const IOS_MAX_PER_CALL = 45;
+      let iosQueries = 0;
+      // 本次没查完（被跳过或撞上限流）的条数，用来告诉客户端"过会儿再来一轮"。
+      let iosUnfinished = 0;
       const now = Date.now();
       const cacheRows = await db.select().from(schema.steamRatings);
       const cache = new Map(cacheRows.map((r) => [r.key, r]));
@@ -8344,13 +8455,11 @@ export const Actions = {
             !!hit && (hit.score != null ? now - hit.checkedAt < FOUND_TTL : now - hit.checkedAt < MISS_TTL);
           const iosFresh =
             !!hit?.iosCheckedAt &&
-            now - hit.iosCheckedAt < (hit.iosAppId ? FOUND_TTL : MISS_TTL);
+            now - hit.iosCheckedAt < (hit.iosAppId ? FOUND_TTL : IOS_MISS_TTL);
 
           let score = steamFresh ? (hit?.score ?? null) : null;
           let reviewCount = steamFresh ? (hit?.reviewCount ?? null) : null;
           let appid = game.appid ?? hit?.appid ?? null;
-          const iosAppId = iosFresh ? (hit?.iosAppId ?? null) : null;
-          const iosName = iosFresh ? (hit?.iosName ?? null) : null;
           // Boxed so the closures below can fill them without TypeScript
           // narrowing the variables to their initial values.
           const box: { ios: IosPort | null; steamFailed: boolean; iosFailed: boolean } = {
@@ -8383,14 +8492,24 @@ export const Actions = {
               })(),
             );
           }
+          let iosSkipped = false;
           if (!iosFresh) {
-            work.push(
-              (async () => {
-                const r = await fetchIosPortByTitle(game.title);
-                if (r === "failed") box.iosFailed = true;
-                else box.ios = r;
-              })(),
-            );
+            // 冷却期内连名额都不要分配：否则 45 个名额会被"必然失败"的
+            // 请求白白吃掉，真正能查的批次反而一条都推进不了。
+            if (Date.now() < iosCoolingUntil) {
+              iosSkipped = true;
+            } else if (iosQueries < IOS_MAX_PER_CALL) {
+              iosQueries++;
+              work.push(
+                (async () => {
+                  const r = await fetchIosPortByTitle(game.title);
+                  if (r === "failed") box.iosFailed = true;
+                  else box.ios = r;
+                })(),
+              );
+            } else {
+              iosSkipped = true;
+            }
           }
           if (work.length > 0) await Promise.all(work);
 
@@ -8403,9 +8522,32 @@ export const Actions = {
             reviewCount: box.steamFailed ? (hit?.reviewCount ?? null) : reviewCount,
             appid: box.steamFailed ? (hit?.appid ?? appid) : appid,
             checkedAt: box.steamFailed ? (hit?.checkedAt ?? 0) : steamFresh ? (hit?.checkedAt ?? now) : now,
-            iosAppId: box.iosFailed ? (hit?.iosAppId ?? null) : box.ios ? box.ios.appId : iosAppId,
-            iosName: box.iosFailed ? (hit?.iosName ?? null) : box.ios ? box.ios.name : iosName,
-            iosCheckedAt: box.iosFailed ? (hit?.iosCheckedAt ?? 0) : iosFresh ? (hit?.iosCheckedAt ?? now) : now,
+            // 四种情况分开写：
+            //  1) 没查（缓存还新鲜）—— 原样沿用；
+            //  2) 查失败 —— 沿用旧值，不写死；
+            //  3) 查到了 —— 用新值；
+            //  4) 查完确实没有 —— 写 null（旧规则的误判必须能被清掉）。
+            iosAppId: iosFresh || iosSkipped
+              ? (hit?.iosAppId ?? null)
+              : box.iosFailed
+                ? (hit?.iosAppId ?? null)
+                : box.ios
+                  ? box.ios.appId
+                  : null,
+            iosName: iosFresh || iosSkipped
+              ? (hit?.iosName ?? null)
+              : box.iosFailed
+                ? (hit?.iosName ?? null)
+                : box.ios
+                  ? box.ios.name
+                  : null,
+            iosCheckedAt: iosSkipped
+              ? (hit?.iosCheckedAt ?? 0)
+              : box.iosFailed
+                ? (hit?.iosCheckedAt ?? 0)
+                : iosFresh
+                  ? (hit?.iosCheckedAt ?? now)
+                  : now,
           };
           resolved.set(key, {
             score: row.score,
@@ -8413,6 +8555,7 @@ export const Actions = {
             iosAppId: row.iosAppId,
             iosName: row.iosName,
           });
+          if (iosSkipped || box.iosFailed) iosUnfinished++;
           await db
             .insert(schema.steamRatings)
             .values(row)
@@ -8432,6 +8575,7 @@ export const Actions = {
             iosName: hit?.iosName ?? null,
           };
         }),
+        iosPending: iosUnfinished > 0,
       };
     },
   }),

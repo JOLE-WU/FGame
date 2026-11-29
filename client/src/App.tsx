@@ -7538,6 +7538,30 @@ function scrollPageToTop() {
   document.querySelector<HTMLElement>("[data-generated-space-root]")?.scrollTo?.({ top: 0, behavior });
 }
 
+/** Jumps to an element inside the page. Used by the library back-to-top button:
+ *  "top" there means the first platform card, not the page header — jumping to
+ *  the very top would dump the user back on the account cards they just
+ *  scrolled past. The 72px reserve keeps the floating top bar from covering
+ *  the target. */
+function scrollPageTo(el: HTMLElement | null, reserve = 72) {
+  if (!el) {
+    scrollPageToTop();
+    return;
+  }
+  const behavior: ScrollBehavior = "smooth";
+  const scroller = document.querySelector<HTMLElement>("[data-generated-space-root]");
+  const scrollable = scroller && scroller.scrollHeight > scroller.clientHeight + 4 ? scroller : null;
+  if (scrollable) {
+    const delta = el.getBoundingClientRect().top - scrollable.getBoundingClientRect().top;
+    scrollable.scrollTo({ top: Math.max(0, scrollable.scrollTop + delta - reserve), behavior });
+    return;
+  }
+  const y = (window.scrollY || document.documentElement.scrollTop || 0) + el.getBoundingClientRect().top - reserve;
+  const top = Math.max(0, y);
+  window.scrollTo({ top, behavior });
+  document.documentElement.scrollTo?.({ top, behavior });
+}
+
 /** Tracks whether the game library is actually being browsed: the section must
  *  be on screen AND the page must be scrolled a full screen past the top. The
  *  second condition is what keeps the button from appearing over the account
@@ -7584,14 +7608,14 @@ function useLibraryBackToTop(enabled: boolean) {
 
 /** Portalled to <body> because the pull-to-refresh gesture transforms <main>,
  *  which would otherwise trap a position:fixed child inside the page flow. */
-function LibraryBackToTop({ shown }: { shown: boolean }) {
+function LibraryBackToTop({ shown, onJump }: { shown: boolean; onJump: () => void }) {
   return createPortal(
     <button
       type="button"
       aria-label="回到游戏库顶部"
       aria-hidden={!shown}
       tabIndex={shown ? 0 : -1}
-      onClick={() => scrollPageToTop()}
+      onClick={onJump}
       className={`fixed right-3.5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--accent-border)] bg-[var(--surface)] text-[var(--accent)] shadow-[0_10px_28px_rgba(8,12,26,0.28)] backdrop-blur-xl transition-all duration-200 ${
         shown ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
       }`}
@@ -7606,20 +7630,245 @@ function LibraryBackToTop({ shown }: { shown: boolean }) {
   );
 }
 
+/* ---------- 个人信息卡自定义背景 ---------- */
+
+type ProfileCover = { src: string; blur: number };
+const PROFILE_COVER_KEY = "fgame-profile-cover-v1";
+const COVER_W = 960;
+const COVER_H = 250;
+
+function loadProfileCover(): ProfileCover | null {
+  try {
+    const raw = localStorage.getItem(PROFILE_COVER_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as Partial<ProfileCover>;
+    if (typeof v?.src === "string" && v.src.startsWith("data:image")) {
+      return { src: v.src, blur: Math.min(24, Math.max(0, Number(v.blur) || 0)) };
+    }
+  } catch {
+    /* 存坏了就当没设过 */
+  }
+  return null;
+}
+
+/** 双击个人信息卡进入这里：选图 → 在固定比例的取景框里拖动/缩放 → 调模糊 → 保存。
+ *  导出的是「已裁好但未模糊」的 JPEG，模糊在渲染时用 CSS 做——
+ *  这样用户事后调模糊度不需要重新裁切，也不会把边缘糊出黑边。 */
+function ProfileCoverEditor({
+  initial,
+  onCancel,
+  onSave,
+}: {
+  initial: ProfileCover | null;
+  onCancel: () => void;
+  onSave: (cover: ProfileCover | null) => void;
+}) {
+  const [src, setSrc] = useState<string | null>(initial?.src ?? null);
+  const [blur, setBlur] = useState(initial?.blur ?? 0);
+  const [zoom, setZoom] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [ready, setReady] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dragRef = useRef<{ x: number; y: number } | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  // 载入图片
+  useEffect(() => {
+    if (!src) {
+      setReady(false);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      imgRef.current = img;
+      setReady(true);
+    };
+    img.src = src;
+    return () => {
+      img.onload = null;
+    };
+  }, [src]);
+
+  // 每次参数变化重绘（canvas 就是最终导出的分辨率，所见即所得）
+  useEffect(() => {
+    const cv = canvasRef.current;
+    const img = imgRef.current;
+    if (!cv || !img || !ready) return;
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    const base = Math.max(cv.width / img.naturalWidth, cv.height / img.naturalHeight);
+    const s = base * zoom;
+    const dw = img.naturalWidth * s;
+    const dh = img.naturalHeight * s;
+    ctx.fillStyle = "#0b0f18";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, (cv.width - dw) / 2 + offset.x, (cv.height - dh) / 2 + offset.y, dw, dh);
+  }, [ready, zoom, offset, src]);
+
+  const clampOffset = (next: { x: number; y: number }, z: number) => {
+    const cv = canvasRef.current;
+    const img = imgRef.current;
+    if (!cv || !img) return next;
+    const base = Math.max(cv.width / img.naturalWidth, cv.height / img.naturalHeight);
+    const s = base * z;
+    const maxX = Math.max(0, (img.naturalWidth * s - cv.width) / 2);
+    const maxY = Math.max(0, (img.naturalHeight * s - cv.height) / 2);
+    return { x: Math.min(maxX, Math.max(-maxX, next.x)), y: Math.min(maxY, Math.max(-maxY, next.y)) };
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = dragRef.current;
+    const cv = canvasRef.current;
+    if (!d || !cv) return;
+    const k = cv.width / cv.getBoundingClientRect().width;
+    const next = { x: offset.x + (e.clientX - d.x) * k, y: offset.y + (e.clientY - d.y) * k };
+    dragRef.current = { x: e.clientX, y: e.clientY };
+    setOffset(clampOffset(next, zoom));
+  };
+
+  const pickFile = (file: File | null | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setSrc(String(reader.result));
+      setZoom(1);
+      setOffset({ x: 0, y: 0 });
+      setBlur(0);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const commit = () => {
+    const cv = canvasRef.current;
+    if (!cv) return;
+    onSave({ src: cv.toDataURL("image/jpeg", 0.86), blur });
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex flex-col bg-[#070a10]/95 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="设置个人信息卡背景">
+      <div className="flex items-center justify-between px-4 pb-2 pt-[max(14px,env(safe-area-inset-top))]">
+        <div>
+          <h2 className="font-serif text-[17px] font-bold text-white">卡片背景</h2>
+          <p className="mt-0.5 text-[11px] text-white/55">拖动图片选位置，滑块调缩放与模糊</p>
+        </div>
+        <button type="button" aria-label="关闭背景设置" onClick={onCancel} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/80">
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-4">
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            pickFile(e.target.files?.[0]);
+            e.currentTarget.value = "";
+          }}
+        />
+        {src && ready ? (
+          <div
+            className="relative overflow-hidden rounded-[18px] border border-white/12 bg-[#0b0f18]"
+            style={{ aspectRatio: `${COVER_W} / ${COVER_H}`, touchAction: "none" }}
+            onPointerDown={(e) => {
+              dragRef.current = { x: e.clientX, y: e.clientY };
+              (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={onPointerMove}
+            onPointerUp={() => (dragRef.current = null)}
+            onPointerCancel={() => (dragRef.current = null)}
+          >
+            {/* 模糊在预览层做：canvas 本身保持清晰，导出才不会糊边 */}
+            <div className="h-full w-full" style={{ filter: `blur(${blur}px)`, transform: "scale(1.06)" }}>
+              <canvas ref={canvasRef} width={COVER_W} height={COVER_H} className="h-full w-full" />
+            </div>
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-3 pb-2 pt-6 text-[10px] text-white/70">
+              拖动调整位置 · 这就是卡片里显示的范围
+            </span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="flex w-full flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-white/25 bg-white/[0.04] py-16 text-white/70"
+            style={{ aspectRatio: `${COVER_W} / ${COVER_H}` }}
+          >
+            <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="3" />
+              <circle cx="9" cy="10" r="1.6" />
+              <path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5" />
+            </svg>
+            <span className="text-[13px] font-bold">从相册选择图片</span>
+          </button>
+        )}
+
+        <div className="mt-5 grid gap-4">
+          <label className="block">
+            <span className="mb-1.5 flex items-center justify-between text-[11px] text-white/60">
+              <span>缩放</span><span className="font-mono">{zoom.toFixed(2)}×</span>
+            </span>
+            <input
+              type="range" min={1} max={2.4} step={0.01} value={zoom}
+              onChange={(e) => {
+                const z = Number(e.target.value);
+                setZoom(z);
+                setOffset((o) => clampOffset(o, z));
+              }}
+              className="w-full accent-[var(--accent)]"
+              aria-label="背景图缩放"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 flex items-center justify-between text-[11px] text-white/60">
+              <span>模糊</span><span className="font-mono">{blur}px</span>
+            </span>
+            <input
+              type="range" min={0} max={24} step={1} value={blur}
+              onChange={(e) => setBlur(Number(e.target.value))}
+              className="w-full accent-[var(--accent)]"
+              aria-label="背景图模糊度"
+            />
+          </label>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
+        <button type="button" onClick={() => fileRef.current?.click()} className="rounded-[12px] border border-white/18 py-2.5 text-[12px] font-medium text-white/80">
+          换一张
+        </button>
+        <button
+          type="button"
+          onClick={() => onSave(null)}
+          disabled={!initial}
+          className="rounded-[12px] border border-white/18 py-2.5 text-[12px] font-medium text-white/80 disabled:opacity-40"
+        >
+          移除背景
+        </button>
+        <button
+          type="button"
+          onClick={commit}
+          disabled={!src || !ready}
+          className="rounded-[12px] bg-grad py-2.5 text-[12px] font-bold text-[var(--accent-ink)] disabled:opacity-40"
+        >
+          保存
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function MinePage({
   session,
   onSessionChange,
   onShowSaved,
   onOpenPrimeClaim,
-  theme,
-  onToggleTheme,
 }: {
   session: Session | null;
   onSessionChange: (s: Session | null) => void;
   onShowSaved: () => void;
   onOpenPrimeClaim: () => void;
-  theme: UiTheme;
-  onToggleTheme: () => void;
 }) {
   const queryClient = useQueryClient();
   const authToken = session?.token;
@@ -7786,6 +8035,26 @@ function MinePage({
   const [libView, setLibView] = useState<LibView>("list");
   const [libSort, setLibSort] = useState<LibSort>("default");
   const [libFolded, setLibFolded] = useState<LibGroupKey[]>([]);
+  // 「已移植 iOS」筛选：跨平台把所有带 App Store 版号的游戏拉成一条平铺列表。
+  // 只在本次会话生效，不进服务端偏好——它是临时视图，不是一个长期习惯。
+  const [libIosOnly, setLibIosOnly] = useState(false);
+  // iOS 移植版是分批查的（一次 45 条，多了会被 App Store 限流）。服务端说还有
+  // 没查完的，就隔一分钟自己再来一轮，用户不用反复进出页面。
+  const [ratingsTick, setRatingsTick] = useState(0);
+  const iosRetryRef = useRef(0);
+  // 个人信息卡背景：双击卡片进入取景编辑器，结果存在本机（不上传）。
+  const [cover, setCover] = useState<ProfileCover | null>(() => loadProfileCover());
+  const [coverEditorOpen, setCoverEditorOpen] = useState(false);
+  const applyCover = (next: ProfileCover | null) => {
+    setCover(next);
+    setCoverEditorOpen(false);
+    try {
+      if (next) localStorage.setItem(PROFILE_COVER_KEY, JSON.stringify(next));
+      else localStorage.removeItem(PROFILE_COVER_KEY);
+    } catch {
+      /* 存不下（隐私模式/配额满）就先只管本次会话 */
+    }
+  };
   const prefsOwnerRef = useRef<string | null>(null);
   // Set the moment the user picks a view/sort in THIS mount. The prefs
   // effect below must never overwrite a choice the user just made — the
@@ -7831,6 +8100,52 @@ function MinePage({
   const data = accountsQuery.data;
   const groups = libraryQuery.data?.groups ?? [];
   const backToTop = useLibraryBackToTop(groups.length > 0);
+  // 跨平台的 iOS 移植清单。排序沿用当前 sort，但要在整条列表上排，
+  // 所以先算出 key 的全局名次再按名次回填，避免每个平台各排一遍。
+  const iosLibrary = (() => {
+    const pairs = groups.flatMap((g) =>
+      g.entries.filter((e) => !!e.iosAppId).map((e) => ({ entry: e, platform: g.platform })),
+    );
+    if (pairs.length <= 1) return pairs;
+    const rank = new Map(sortLibEntries(pairs.map((p) => p.entry), libSort).map((e, i) => [e.key, i]));
+    return [...pairs].sort((a, b) => (rank.get(a.entry.key) ?? 0) - (rank.get(b.entry.key) ?? 0));
+  })();
+
+  // 三种视图共用一份渲染，分组列表和「已移植 iOS」平铺列表走同一个出口，
+  // 免得两处各写一遍三套模板、以后改样式漏一处。
+  const renderLibEntries = (items: { entry: LibraryEntry; platform: LibGroupKey }[]) => {
+    if (libView === "grid") {
+      return (
+        <div className="grid grid-cols-3 gap-2">
+          {items.map(({ entry, platform }) => (
+            <LibraryEntryGridCard key={entry.key} entry={entry} onOpen={(e) => setLibGame({ entry: e, group: platform })} />
+          ))}
+        </div>
+      );
+    }
+    if (libView === "compact") {
+      return (
+        <div>
+          {items.map(({ entry, platform }) => (
+            <LibraryEntryCompactRow key={entry.key} entry={entry} onOpen={(e) => setLibGame({ entry: e, group: platform })} />
+          ))}
+        </div>
+      );
+    }
+    return (
+      <div className="flex flex-col gap-[9px]">
+        {items.map(({ entry, platform }) => (
+          <LibraryEntryRow
+            key={entry.key}
+            entry={entry}
+            authToken={authToken}
+            onOpen={(e) => setLibGame({ entry: e, group: platform })}
+            onRemoveClaimed={(dealId) => unclaim.mutate(dealId)}
+          />
+        ))}
+      </div>
+    );
+  };
   const playtimeStatus = libraryQuery.data?.playtimeStatus ?? [];
   const primeLeft = primeQueueQuery.data?.items.length ?? 0;
   const openStatus = openPanel ? (data?.platforms ?? []).find((s) => s.platform === openPanel) ?? null : null;
@@ -7858,13 +8173,15 @@ function MinePage({
     const round = ++ratingsRoundRef.current;
     const queue = [...games];
     const BATCH = 40;
+    let pendingRef = false;
     const pump = async () => {
       while (queue.length) {
         // A newer library replaced this run — stop feeding stale titles.
         if (ratingsRoundRef.current !== round) return;
         const batch = queue.splice(0, BATCH);
         try {
-          await api.libraryRatings({ games: batch });
+          const r = await api.libraryRatings({ games: batch });
+          if (r.iosPending) pendingRef = true;
         } catch {
           // Backend busy or offline: keep whatever resolved so far and let
           // the next library open continue where this one stopped (the
@@ -7873,10 +8190,20 @@ function MinePage({
         }
         queryClient.invalidateQueries({ queryKey: ["library", session?.username ?? ""] });
       }
+      // 最多自己续 8 轮（约 8 分钟），够把一千个标题补完；再多就是服务端
+      // 那边一直限流，继续等也没意义。
+      if (pendingRef && ratingsRoundRef.current === round && iosRetryRef.current < 8) {
+        iosRetryRef.current++;
+        window.setTimeout(() => {
+          if (ratingsRoundRef.current !== round) return;
+          ratingsSigRef.current = null;
+          setRatingsTick((t) => t + 1);
+        }, 65_000);
+      }
     };
     void pump();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [libraryQuery.data, groups]);
+  }, [libraryQuery.data, groups, ratingsTick]);
 
   const gateOrToggle = (platform: PlatformKey) => {
     if (!session) {
@@ -7896,23 +8223,63 @@ function MinePage({
         <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-[var(--dim2)]">ACCOUNT &amp; LIBRARY</span>
       </div>
 
-      {/* in-app account */}
-      <SectionHead no="01" title="站内账号" en="ACCOUNT" right={<ThemeToggleButton theme={theme} onToggle={onToggleTheme} />} />
+      {/* in-app account — 不再单独占一行标题：右上角主题开关已在顶部栏，
+          这里直接用卡片承接「我的」，视线少一次跳跃。 */}
       {session ? (
-        <section className="rounded-[16px] border border-[var(--glass-edge)] bg-[var(--surface)] shadow-[var(--glass-hi)] backdrop-blur-md p-3.5">
+        <section
+          onDoubleClick={() => setCoverEditorOpen(true)}
+          className="relative isolate mt-2.5 overflow-hidden rounded-[16px] border border-[var(--glass-edge)] bg-[var(--surface)] shadow-[var(--glass-hi)] backdrop-blur-md p-3.5"
+          aria-label={cover ? "个人信息卡（已设置背景，双击可更换）" : "个人信息卡（双击可设置背景）"}
+        >
+          {cover ? (
+            <>
+              <img
+                src={cover.src}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover"
+                style={{ filter: `blur(${cover.blur}px)`, transform: "scale(1.08)" }}
+              />
+              {/* 图片内容不可控，用左重右轻的压暗保证名字与按钮都能读 */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-10"
+                style={{ backgroundImage: "linear-gradient(90deg, rgba(4,7,14,.66) 0%, rgba(4,7,14,.40) 48%, rgba(4,7,14,.18) 100%)" }}
+              />
+            </>
+          ) : null}
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label="账号操作：更换头像、修改密码"
-              aria-haspopup="dialog"
-              aria-expanded={accountPanelOpen}
-              onClick={() => setAccountPanelOpen(true)}
-              className="flex-none rounded-full"
-            >
-              <AvatarBadge username={session.username} avatar={avatar} size={52} />
-            </button>
-            <p className="min-w-0 flex-1 truncate font-serif text-[17px] font-bold text-[var(--text)]">{session.username}</p>
-            <div className="flex w-[104px] flex-none flex-col gap-2">
+            <div className="relative flex-none">
+              <button
+                type="button"
+                aria-label="账号操作：更换头像、修改密码"
+                aria-haspopup="dialog"
+                aria-expanded={accountPanelOpen}
+                onClick={() => setAccountPanelOpen(true)}
+                className="block rounded-full"
+              >
+                <AvatarBadge username={session.username} avatar={avatar} size={52} />
+              </button>
+              {/* 双击是隐藏手势，给一个看得见的入口 */}
+              <button
+                type="button"
+                aria-label="更换个人信息卡背景"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCoverEditorOpen(true);
+                }}
+                onDoubleClick={(e) => e.stopPropagation()}
+                className="absolute -bottom-0.5 -right-0.5 flex h-[19px] w-[19px] items-center justify-center rounded-full border border-white/45 bg-black/55 text-white/90 backdrop-blur-sm"
+              >
+                <svg viewBox="0 0 24 24" className="h-[10px] w-[10px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="3" />
+                  <circle cx="9" cy="10" r="1.5" />
+                  <path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5" />
+                </svg>
+              </button>
+            </div>
+            <p className={`min-w-0 flex-1 truncate font-serif text-[17px] font-bold ${cover ? "text-white drop-shadow-[0_1px_3px_rgba(0,0,0,.6)]" : "text-[var(--text)]"}`}>{session.username}</p>
+            <div className="flex w-[104px] flex-none flex-col gap-2" onDoubleClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
                 aria-label="退出登录"
@@ -7926,7 +8293,7 @@ function MinePage({
                 type="button"
                 aria-label="查看我的收藏"
                 onClick={onShowSaved}
-                className="w-full rounded-full border border-[var(--border)] bg-[var(--surface2)] px-3 py-2 text-[13px] font-medium text-[var(--text)] backdrop-blur-md"
+                className={`w-full rounded-full border px-3 py-2 text-[13px] font-medium backdrop-blur-md ${cover ? "border-white/30 bg-white/15 text-white" : "border-[var(--border)] bg-[var(--surface2)] text-[var(--text)]"}`}
               >
                 我的收藏
               </button>
@@ -8128,7 +8495,7 @@ function MinePage({
 
       {/* platform bindings — compact small cards, one row of three */}
       <SectionHead
-        no="02"
+        no="01"
         title="平台账号"
         en="GAME ACCOUNTS"
         right={
@@ -8278,26 +8645,83 @@ function MinePage({
       ) : null}
 
       {/* prime one-click claim */}
-      <SectionHead no="03" title="Prime 一键领取" en="PRIME CLAIM" />
-      <section className="flex items-center gap-3 rounded-[16px] border border-[var(--glass-edge)] bg-[var(--surface)] shadow-[var(--glass-hi)] backdrop-blur-md p-3.5">
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-bold leading-tight text-[var(--text)]">一键领取 Prime 游戏</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-[var(--dim)]">
-            {primeQueueQuery.isPending ? "读取未领清单中…" : primeLeft > 0 ? `${primeLeft} 款未领，按截止日排队` : "当前没有未领的 Prime 游戏"}
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-label="打开 Prime 一键领取队列"
-          onClick={onOpenPrimeClaim}
-          className="cta-hard flex-none bg-grad px-4 py-2.5 text-[13px] font-bold text-[var(--accent-ink)]"
-        >
-          一键领取
-        </button>
-      </section>
+      <SectionHead no="02" title="Prime 一键领取" en="PRIME CLAIM" />
+      {(() => {
+        const amzCovers = libGroupCovers(groups.find((g) => g.platform === "amazon")?.entries ?? [], 4);
+        const amzSkin = LIBRARY_GROUP_BRAND.amazon!;
+        return (
+          <section
+            className="relative isolate flex items-center gap-3 overflow-hidden rounded-[16px] border border-white/12 p-3.5"
+            style={{
+              backgroundImage: `radial-gradient(24% 120% at 4% 50%, ${amzSkin.core}, transparent 72%), radial-gradient(58% 150% at 0% 50%, ${amzSkin.bloom}, transparent 68%), radial-gradient(56% 118% at 100% -30%, ${amzSkin.bloom2}, transparent 62%), linear-gradient(112deg, ${amzSkin.tint[0]} 0%, ${amzSkin.tint[1]} 46%, ${amzSkin.tint[2]} 100%)`,
+              boxShadow: `inset 0 1px 0 rgba(255,255,255,.16), 0 12px 26px -14px ${amzSkin.shadow}, 0 2px 6px rgba(6,10,22,.16)`,
+            }}
+          >
+            {/* 和游戏库分组头同一套做法：Prime 库的封面铺右半侧，统一到品牌蓝里 */}
+            {amzCovers.length > 0 ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-2 flex overflow-hidden"
+                  style={{
+                    filter: "saturate(1.12) brightness(.92) contrast(1.04) blur(2.5px)",
+                    WebkitMaskImage: "linear-gradient(90deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.55) 22%, #000 48%)",
+                    maskImage: "linear-gradient(90deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.55) 22%, #000 48%)",
+                  }}
+                >
+                  {amzCovers.map((src, i) => (
+                    <span
+                      key={`${src}-${i}`}
+                      className="flex-1"
+                      style={{
+                        backgroundImage: `url("${src}")`,
+                        backgroundSize: "cover",
+                        backgroundPosition: "center 18%",
+                        boxShadow: i === 0 ? "none" : "inset 1px 0 0 rgba(0,0,0,.4)",
+                      }}
+                    />
+                  ))}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-[0.26]"
+                  style={{ backgroundImage: `linear-gradient(112deg, ${amzSkin.tint[0]} 0%, ${amzSkin.tint[1]} 52%, ${amzSkin.tint[2]} 100%)` }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(90deg, rgba(0,0,0,.52) 0%, rgba(0,0,0,.28) 28%, rgba(0,0,0,.04) 56%, rgba(0,0,0,.20) 100%)",
+                  }}
+                />
+              </>
+            ) : null}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-4 top-0 h-px"
+              style={{ backgroundImage: `linear-gradient(90deg, transparent, ${amzSkin.line}, transparent)` }}
+            />
+            <div className="relative min-w-0 flex-1">
+              <p className="text-[13px] font-bold leading-tight text-white">一键领取 Prime 游戏</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-white/72">
+                {primeQueueQuery.isPending ? "读取未领清单中…" : primeLeft > 0 ? `${primeLeft} 款未领，按截止日排队` : "当前没有未领的 Prime 游戏"}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="打开 Prime 一键领取队列"
+              onClick={onOpenPrimeClaim}
+              className="cta-hard relative flex-none bg-white px-4 py-2.5 text-[13px] font-bold text-[#0b1220]"
+            >
+              一键领取
+            </button>
+          </section>
+        );
+      })()}
 
       {/* library */}
-      <SectionHead no="04" title="游戏库" en="MY LIBRARY" />
+      <SectionHead no="03" title="游戏库" en="MY LIBRARY" />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex h-8 items-center rounded-full bg-[var(--seg-track)] p-[3px] backdrop-blur-md" role="group" aria-label="游戏库展示方式">
           {(
@@ -8345,17 +8769,25 @@ function MinePage({
         {groups.length > 0 ? (
           <button
             type="button"
-            aria-label={groups.every((g) => libFolded.includes(g.platform)) ? "全部展开游戏库分组" : "全部折叠游戏库分组"}
-            onClick={() =>
-              applyLibPrefs(
-                libView,
-                libSort,
-                groups.every((g) => libFolded.includes(g.platform)) ? [] : groups.map((g) => g.platform),
-              )
-            }
-            className="inline-flex h-8 items-center rounded-full border border-[var(--border)] bg-[var(--surface2)] px-3 text-[11px] font-medium leading-none text-[var(--dim)] backdrop-blur-md"
+            aria-pressed={libIosOnly}
+            aria-label={libIosOnly ? "取消「已移植 iOS」筛选，回到分平台列表" : "只看已经移植到 iOS 的游戏"}
+            onClick={() => setLibIosOnly((v) => !v)}
+            className={`inline-flex h-8 items-center gap-1 rounded-full border px-3 text-[11px] leading-none backdrop-blur-md transition-colors ${
+              libIosOnly
+                ? "border-transparent bg-grad font-bold text-[var(--accent-ink)]"
+                : "border-[var(--border)] bg-[var(--surface2)] font-medium text-[var(--dim)]"
+            }`}
           >
-            {groups.every((g) => libFolded.includes(g.platform)) ? "全部展开" : "全部折叠"}
+            <svg viewBox="0 0 24 24" className="h-[11px] w-[11px] flex-none" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="6.5" y="2.5" width="11" height="19" rx="2.6" />
+              <path d="M10.6 18.8h2.8" />
+            </svg>
+            已移植 iOS
+            {iosLibrary.length > 0 ? (
+              <span className={`font-mono text-[9.5px] ${libIosOnly ? "text-[var(--accent-ink)]/70" : "text-[var(--dim2)]"}`}>
+                {iosLibrary.length}
+              </span>
+            ) : null}
           </button>
         ) : null}
       </div>
@@ -8366,8 +8798,23 @@ function MinePage({
           ))}
         </div>
       ) : null}
-      <div ref={backToTop.anchorRef} className="grid gap-6">
-        {groups.map((group) => {
+      <div ref={backToTop.anchorRef} className={libIosOnly ? "" : "grid gap-3"}>
+        {libIosOnly ? (
+          iosLibrary.length > 0 ? (
+            <div>
+              <p className="mb-2.5 flex items-baseline gap-1.5 text-[11px] leading-relaxed text-[var(--dim)]">
+                <span>所有平台里已经上架 App Store 的游戏，点开可看 App Store 链接</span>
+                <span className="font-mono text-[10px] text-[var(--dim2)]">· {iosLibrary.length} 款</span>
+              </p>
+              {renderLibEntries(iosLibrary)}
+            </div>
+          ) : (
+            <p className="rounded-[14px] border border-dashed border-[var(--border)] px-4 py-5 text-center text-xs text-[var(--dim2)]">
+              游戏库里还没有识别到 iOS 移植版
+            </p>
+          )
+        ) : (
+          groups.map((group) => {
           const sorted = sortLibEntries(group.entries, libSort);
           const ptStatus = playtimeStatus.find((s) => s.platform === group.platform);
           const folded = libFolded.includes(group.platform);
@@ -8383,7 +8830,7 @@ function MinePage({
                     aria-expanded={!folded}
                     aria-label={`${folded ? "展开" : "收起"}${groupName}游戏库`}
                     onClick={() => toggleLibFold(group.platform)}
-                    className="relative isolate mb-2.5 flex min-h-[62px] w-full items-center gap-3 overflow-hidden rounded-[18px] border border-white/10 px-3 py-3 text-left transition-transform duration-200 active:scale-[0.985]"
+                    className={`relative isolate flex min-h-[62px] w-full items-center gap-3 overflow-hidden rounded-[18px] border border-white/10 px-3 py-3 text-left transition-transform duration-200 active:scale-[0.985] ${folded ? "" : "mb-2.5"}`}
                     style={{
                       backgroundImage: `radial-gradient(26% 92% at 5% 50%, ${brand.core}, transparent 72%), radial-gradient(52% 150% at 2% 52%, ${brand.bloom}, transparent 68%), radial-gradient(56% 118% at 100% -30%, ${brand.bloom2}, transparent 62%), linear-gradient(112deg, ${brand.tint[0]} 0%, ${brand.tint[1]} 44%, ${brand.tint[2]} 100%)`,
                       boxShadow: `inset 0 1px 0 rgba(255,255,255,.18), inset 0 -18px 26px -20px rgba(0,0,0,.9), 0 14px 30px -16px ${brand.shadow}, 0 2px 6px rgba(6,10,22,.18)`,
@@ -8527,25 +8974,7 @@ function MinePage({
                 <p className="mb-2 text-[11px] leading-relaxed text-[var(--dim2)]">该平台暂不支持时长同步{ptStatus.note ? `（${ptStatus.note.replace(/^该平台暂不支持时长同步（|）$/g, "")}）` : ""}</p>
               ) : null}
               {sorted.length > 0 ? (
-                libView === "grid" ? (
-                  <div className="grid grid-cols-3 gap-2">
-                    {sorted.map((entry) => (
-                      <LibraryEntryGridCard key={entry.key} entry={entry} onOpen={(e) => setLibGame({ entry: e, group: group.platform })} />
-                    ))}
-                  </div>
-                ) : libView === "compact" ? (
-                  <div>
-                    {sorted.map((entry) => (
-                      <LibraryEntryCompactRow key={entry.key} entry={entry} onOpen={(e) => setLibGame({ entry: e, group: group.platform })} />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-[9px]">
-                    {sorted.map((entry) => (
-                      <LibraryEntryRow key={entry.key} entry={entry} authToken={authToken} onOpen={(e) => setLibGame({ entry: e, group: group.platform })} onRemoveClaimed={(dealId) => unclaim.mutate(dealId)} />
-                    ))}
-                  </div>
-                )
+                renderLibEntries(sorted.map((entry) => ({ entry, platform: group.platform })))
               ) : (
                 <p className="rounded-[14px] border border-dashed border-[var(--border)] px-4 py-5 text-center text-xs text-[var(--dim2)]">
                   绑定账号并同步后，这里会出现你的游戏
@@ -8555,10 +8984,14 @@ function MinePage({
               )}
             </section>
           );
-        })}
+          })
+        )}
         {libraryQuery.isPending ? <p className="py-6 text-center text-sm text-[var(--dim)]">加载中…</p> : null}
       </div>
-      <LibraryBackToTop shown={backToTop.shown} />
+      <LibraryBackToTop shown={backToTop.shown} onJump={() => scrollPageTo(backToTop.anchorRef.current)} />
+      {coverEditorOpen ? (
+        <ProfileCoverEditor initial={cover} onCancel={() => setCoverEditorOpen(false)} onSave={applyCover} />
+      ) : null}
       {libGame ? (
         <LibraryGameDetail
           entry={libGame.entry}
@@ -9872,8 +10305,6 @@ export function App() {
         ) : (
           <MinePage
             session={session}
-            theme={theme}
-            onToggleTheme={toggleTheme}
             onSessionChange={handleSessionChange}
             onOpenPrimeClaim={() => setPrimeFlowOpen(true)}
             onShowSaved={() => {
