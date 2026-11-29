@@ -2291,6 +2291,82 @@ async function fetchSteamReviewByTitle(title: string): Promise<SteamReview | nul
   return null;
 }
 
+// ---------- iOS port lookup for the game library ----------
+// Answers "does this PC game also exist on the App Store?" so the library can
+// tag it. Matching is deliberately conservative because a wrong tag is worse
+// than a missing one: the candidate must sit in the Games genre, must not look
+// like a companion/guide app, and its name must either equal the title or
+// extend it with a separator ("Minecraft: Play with Friends!" is Mojang's real
+// App Store listing for Minecraft). Titles with no standalone App Store page
+// (Netflix / Apple Arcade exclusives) simply resolve to null.
+const IOS_APP_BAD_NAME = /(unofficial|guide|companion|database|wiki|wallpaper|walkthrough|cheats?|quiz)/i;
+
+type IosPort = { appId: string; name: string };
+
+function matchIosCandidate(title: string, results: Record<string, unknown>[]): IosPort | null {
+  const want = normName(baseTitle(title));
+  if (!want) return null;
+  for (const r of results) {
+    const name = String(r.trackName ?? "");
+    if (!name || IOS_APP_BAD_NAME.test(name)) continue;
+    const genres = `${String(r.primaryGenreName ?? "")} ${Array.isArray(r.genres) ? r.genres.join(" ") : ""}`;
+    if (!/games?/i.test(genres)) continue;
+    const trackId = r.trackId;
+    if (typeof trackId !== "number" || !Number.isFinite(trackId)) continue;
+    // "Stardew Valley+" is the Apple Arcade build of the same game, so a
+    // trailing plus is stripped before the exact comparison.
+    if (normName(name.replace(/\s*\+\s*$/, "")) === want) return { appId: String(trackId), name };
+    // Sequel/spin-off protection: only a separator may follow the title
+    // ("Minecraft: …"), never another word ("Hades' Star").
+    if (new RegExp(`^${want}\\s*[:+\\-–—]`).test(normNameKeepPunct(name))) {
+      return { appId: String(trackId), name };
+    }
+  }
+  return null;
+}
+
+// Same normalization as normName but keeps the separators, so the prefix rule
+// above can tell "Minecraft: Play with Friends" from "Minecraft Dungeons".
+function normNameKeepPunct(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[™®©]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function fetchIosPortByTitle(title: string): Promise<IosPort | null> {
+  const clean = baseTitle(title).trim();
+  if (clean.length < 2) return null;
+  const terms = [clean];
+  const short = clean.split(/\s[-–:]\s/)[0];
+  if (short && short !== clean && short.length >= 2) terms.push(short);
+  // English storefront first; the Chinese one catches titles that only exist
+  // under their localized name.
+  for (const cc of ["us", "cn"] as const) {
+    for (const term of terms) {
+      try {
+        const res = await fetch(
+          `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${cc}&entity=software&limit=15`,
+          { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(9000) },
+        );
+        if (!res.ok) continue;
+        const data = (await res.json()) as Record<string, unknown>;
+        const results = Array.isArray(data.results) ? (data.results as Record<string, unknown>[]) : [];
+        if (results.length === 0) continue;
+        const hit = matchIosCandidate(clean, results);
+        // A populated result set that yields no match means "this game is not
+        // on the App Store under this name" — stop instead of hammering the
+        // other storefront.
+        return hit;
+      } catch {
+        // network hiccup: try the next term/storefront
+      }
+    }
+  }
+  return null;
+}
+
 async function fetchEpicProductDetail(slug: string): Promise<LibGameDetail | null> {
   for (const locale of ["zh-CN", "en-US"] as const) {
     try {
@@ -7866,6 +7942,11 @@ export const Actions = {
               // games whose sync captured no artwork). Steam rows know it
               // from extKey; other platforms get it from the rating cache.
               steamAppId: z.string().nullable(),
+              // App Store release of the same game, when one was found —
+              // drives the library's "iOS" tag. Null means "no standalone
+              // App Store page found", not "definitely not on iOS".
+              iosAppId: z.string().nullable(),
+              iosName: z.string().nullable(),
             }),
           ),
         }),
@@ -7928,6 +8009,8 @@ export const Actions = {
         rating: number | null;
         ratingCount: number | null;
         steamAppId: string | null;
+        iosAppId: string | null;
+        iosName: string | null;
       };
       // Official store links are built ONLY from identifiers captured at
       // sync time. Steam: the appid IS the extKey → the canonical app
@@ -7999,6 +8082,8 @@ export const Actions = {
           rating: rate?.score ?? null,
           ratingCount: rate?.reviewCount ?? null,
           steamAppId: steamId,
+          iosAppId: rate?.iosAppId ?? null,
+          iosName: rate?.iosName ?? null,
         });
       }
       const claimedAtByDeal = new Map<number, string>();
@@ -8117,6 +8202,8 @@ export const Actions = {
           rating: claimedRate?.score ?? null,
           ratingCount: claimedRate?.reviewCount ?? null,
           steamAppId: claimedSteamId,
+          iosAppId: claimedRate?.iosAppId ?? null,
+          iosName: claimedRate?.iosName ?? null,
         };
         byGroup.get(group)?.push(entry);
         for (const k of keys) idx.set(k, entry);
@@ -8181,7 +8268,7 @@ export const Actions = {
   }),
 
   libraryRatings: defineAction({
-    description: "Resolves each game library title's Steam player-review percentage — the single ranking number shared by every platform (Steam/Epic/GOG/claimed/manual). The value is the all-language 'NN% of the N user reviews for this game are positive' figure from the game's Steam store page (the appreviews JSON endpoint is unreachable from this host). Results are cached globally by normalized title: a found percentage is kept ~180 days, a title with no Steam match/no reviews is kept as a miss ~30 days, so opening the library never refetches the whole catalog. Steam appids captured at sync are used directly; other platforms are matched by exact-then-prefix title on the Steam store search. Returns score 0-100 (the percentage) plus reviewCount, or null for unmatched; the client sorts by score descending with nulls last and prints the percentage on each cover.",
+    description: "Resolves each game library title's Steam player-review percentage and whether the same game also exists on the App Store (for the library's iOS tag). — the single ranking number shared by every platform (Steam/Epic/GOG/claimed/manual). The value is the all-language 'NN% of the N user reviews for this game are positive' figure from the game's Steam store page (the appreviews JSON endpoint is unreachable from this host). Results are cached globally by normalized title: a found percentage is kept ~180 days, a title with no Steam match/no reviews is kept as a miss ~30 days, so opening the library never refetches the whole catalog. Steam appids captured at sync are used directly; other platforms are matched by exact-then-prefix title on the Steam store search. Returns score 0-100 (the percentage) plus reviewCount, or null for unmatched; the client sorts by score descending with nulls last and prints the percentage on each cover.",
     request: z.object({
       games: z.array(
         z.object({
@@ -8197,6 +8284,9 @@ export const Actions = {
           title: z.string(),
           score: z.number().nullable(),
           reviewCount: z.number().nullable(),
+          // App Store release of the same game, for the library's iOS tag.
+          iosAppId: z.string().nullable(),
+          iosName: z.string().nullable(),
         }),
       ),
     }),
@@ -8214,7 +8304,13 @@ export const Actions = {
         if (k && !unique.has(k)) unique.set(k, { title: g.title, appid: g.appid ?? null });
       }
 
-      const resolved = new Map<string, { score: number | null; reviewCount: number | null }>();
+      type Resolved = {
+        score: number | null;
+        reviewCount: number | null;
+        iosAppId: string | null;
+        iosName: string | null;
+      };
+      const resolved = new Map<string, Resolved>();
       // Bounded parallelism: the storefront tolerates ~8 concurrent page
       // fetches from one IP; more than that starts dropping connections.
       const queue = [...unique.entries()];
@@ -8225,35 +8321,73 @@ export const Actions = {
           if (!item) break;
           const [key, game] = item;
           const hit = cache.get(key);
-          const fresh = hit && (hit.score != null ? now - hit.checkedAt < FOUND_TTL : now - hit.checkedAt < MISS_TTL);
-          if (fresh) {
-            resolved.set(key, { score: hit!.score, reviewCount: hit!.reviewCount ?? null });
-            continue;
+          // Two independent facts live in one row, each with its own TTL, so a
+          // refresh of one must not wipe the other: keep whatever is still
+          // fresh and only fetch the stale half.
+          const steamFresh =
+            !!hit && (hit.score != null ? now - hit.checkedAt < FOUND_TTL : now - hit.checkedAt < MISS_TTL);
+          const iosFresh =
+            !!hit?.iosCheckedAt &&
+            now - hit.iosCheckedAt < (hit.iosAppId ? FOUND_TTL : MISS_TTL);
+
+          let score = steamFresh ? (hit?.score ?? null) : null;
+          let reviewCount = steamFresh ? (hit?.reviewCount ?? null) : null;
+          let appid = game.appid ?? hit?.appid ?? null;
+          const iosAppId = iosFresh ? (hit?.iosAppId ?? null) : null;
+          const iosName = iosFresh ? (hit?.iosName ?? null) : null;
+          // Boxed so the closure below can fill it without TypeScript
+          // narrowing the variable to its initial null.
+          const iosBox: { hit: IosPort | null } = { hit: null };
+
+          const work: Promise<void>[] = [];
+          if (!steamFresh) {
+            work.push(
+              (async () => {
+                if (appid && /^\d+$/.test(appid)) {
+                  const r = await fetchSteamReviewByAppid(appid);
+                  score = r.pct;
+                  reviewCount = r.count;
+                }
+                if (score == null) {
+                  const byTitle = await fetchSteamReviewByTitle(game.title);
+                  if (byTitle) {
+                    score = byTitle.pct;
+                    reviewCount = byTitle.count;
+                    appid = byTitle.appid ?? appid;
+                  }
+                }
+              })(),
+            );
           }
-          let score: number | null = null;
-          let reviewCount: number | null = null;
-          let appid = game.appid;
-          if (appid && /^\d+$/.test(appid)) {
-            const r = await fetchSteamReviewByAppid(appid);
-            score = r.pct;
-            reviewCount = r.count;
+          if (!iosFresh) {
+            work.push(
+              (async () => {
+                iosBox.hit = await fetchIosPortByTitle(game.title);
+              })(),
+            );
           }
-          if (score == null) {
-            const byTitle = await fetchSteamReviewByTitle(game.title);
-            if (byTitle) {
-              score = byTitle.pct;
-              reviewCount = byTitle.count;
-              appid = byTitle.appid ?? appid;
-            }
-          }
-          resolved.set(key, { score, reviewCount });
+          if (work.length > 0) await Promise.all(work);
+
+          const row = {
+            key,
+            score,
+            reviewCount,
+            appid,
+            checkedAt: steamFresh ? (hit?.checkedAt ?? now) : Date.now(),
+            iosAppId: iosBox.hit ? iosBox.hit.appId : iosAppId,
+            iosName: iosBox.hit ? iosBox.hit.name : iosName,
+            iosCheckedAt: iosFresh ? (hit?.iosCheckedAt ?? now) : Date.now(),
+          };
+          resolved.set(key, {
+            score: row.score,
+            reviewCount: row.reviewCount,
+            iosAppId: row.iosAppId,
+            iosName: row.iosName,
+          });
           await db
             .insert(schema.steamRatings)
-            .values({ key, score, reviewCount, appid, checkedAt: Date.now() })
-            .onConflictDoUpdate({
-              target: schema.steamRatings.key,
-              set: { score, reviewCount, appid, checkedAt: Date.now() },
-            });
+            .values(row)
+            .onConflictDoUpdate({ target: schema.steamRatings.key, set: row });
         }
       };
       await Promise.all(Array.from({ length: 8 }, () => worker()));
@@ -8265,6 +8399,8 @@ export const Actions = {
             title: g.title,
             score: hit?.score ?? null,
             reviewCount: hit?.reviewCount ?? null,
+            iosAppId: hit?.iosAppId ?? null,
+            iosName: hit?.iosName ?? null,
           };
         }),
       };

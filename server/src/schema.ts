@@ -209,6 +209,14 @@ export const steamRatings = sqliteTable("steam_ratings", {
   reviewCount: integer("review_count"),
   appid: text("appid"),
   checkedAt: integer("checked_at").notNull(),
+  // iOS port of the same game, resolved by title against the iTunes search
+  // API. Null means "checked, no App Store release found" — not "unknown"
+  // (iosCheckedAt carries the check time so misses expire on their own TTL).
+  // Many PC titles are Netflix/Apple Arcade exclusives with no standalone
+  // store page, so a null here is not proof the game never shipped on iOS.
+  iosAppId: text("ios_app_id"),
+  iosName: text("ios_name"),
+  iosCheckedAt: integer("ios_checked_at"),
 });
 
 export const appWatch = sqliteTable("app_watch", {

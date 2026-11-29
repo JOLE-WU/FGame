@@ -104,6 +104,50 @@ const LIBRARY_GROUP_NAMES: Record<string, string> = {
   legacy: "Legacy Games",
 };
 
+// Group-card look for the game library headers: each platform gets its own
+// brand gradient with the logo as a large watermark, so a folded shelf still
+// reads as "Epic / Steam / GOG" at a glance instead of a plain text row.
+const LIBRARY_GROUP_BRAND: Record<string, { path?: string; mark: string; en: string; from: string; to: string; glow: string }> = {
+  epic: {
+    path: PLATFORM_BRAND.epic.path,
+    mark: "E",
+    en: "EPIC GAMES",
+    from: "#34343a",
+    to: "#0b0b0e",
+    glow: "rgba(255,255,255,.16)",
+  },
+  steam: {
+    path: PLATFORM_BRAND.steam.path,
+    mark: "S",
+    en: "STEAM",
+    from: "#2f5878",
+    to: "#0c1a26",
+    glow: "rgba(102,192,244,.26)",
+  },
+  gog: {
+    path: PLATFORM_BRAND.gog.path,
+    mark: "G",
+    en: "GOG.COM",
+    from: "#6d4fd0",
+    to: "#281a4d",
+    glow: "rgba(198,170,255,.3)",
+  },
+  amazon: {
+    mark: "P",
+    en: "PRIME GAMING",
+    from: "#3a4a5e",
+    to: "#141c25",
+    glow: "rgba(255,169,60,.28)",
+  },
+  legacy: {
+    mark: "L",
+    en: "LEGACY GAMES",
+    from: "#4b4030",
+    to: "#1a1611",
+    glow: "rgba(214,183,120,.22)",
+  },
+};
+
 // In-app account session: the token is issued by the server at register /
 // login, persisted here, restored on open, and sent as `authToken` so
 // bindings, library and marks resolve to the signed-in account.
@@ -7038,6 +7082,7 @@ function LibraryEntryRow({ entry, onRemoveClaimed, onOpen, authToken }: { entry:
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <h4 className="min-w-0 truncate text-[13px] font-bold leading-[1.3] text-[var(--text)]">{entry.title}</h4>
+          <IosPortTag appId={entry.iosAppId} name={entry.iosName} />
           <DevicePlatformMarks platforms={entry.devicePlatforms} />
           <RatingBadge score={entry.rating} count={entry.ratingCount} className="ml-auto" />
         </div>
@@ -7059,6 +7104,30 @@ function LibraryEntryRow({ entry, onRemoveClaimed, onOpen, authToken }: { entry:
         ✕
       </button>
     </div>
+  );
+}
+
+/** "iOS" tag on library entries whose game also has an App Store release.
+ *  Purely informational: it never replaces the entry's own store link, and a
+ *  missing tag only means no standalone App Store page was found (Netflix and
+ *  Apple Arcade exclusives have none). */
+function IosPortTag({ appId, name, className }: { appId: string | null; name?: string | null; className?: string }) {
+  if (!appId) return null;
+  const label = name ? `也有 iOS 版：${name}` : "也有 iOS 版";
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={`img-chip inline-flex h-[15px] flex-none items-center gap-[3px] rounded-full px-[6px] font-mono text-[9px] font-bold leading-none tracking-[-0.01em] ${className ?? ""}`}
+      style={{ color: "#8ecdff" }}
+    >
+      <svg viewBox="0 0 24 24" className="h-[10px] w-[10px] flex-none" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="6.5" y="2.5" width="11" height="19" rx="2.6" />
+        <path d="M10.6 18.8h2.8" />
+      </svg>
+      iOS
+    </span>
   );
 }
 
@@ -7093,10 +7162,15 @@ function LibraryEntryGridCard({ entry, onOpen }: { entry: LibraryEntry; onOpen: 
       {/* One flex row for both chips: same top edge, same 15px height, so the
           rating and the playtime always sit on one visual line no matter how
           wide either label is. */}
-      <span className="absolute inset-x-1.5 top-1.5 z-[2] flex items-center justify-between gap-1">
-        <RatingBadge score={entry.rating} count={entry.ratingCount} />
+      <span className="absolute inset-x-1.5 top-1.5 z-[2] flex items-start justify-between gap-1">
+        {/* Stacked, not side by side: the tile is only ~110px wide, so a
+            second chip next to the rating would eat into the playtime. */}
+        <span className="flex min-w-0 flex-col items-start gap-1">
+          <RatingBadge score={entry.rating} count={entry.ratingCount} />
+          <IosPortTag appId={entry.iosAppId} name={entry.iosName} />
+        </span>
         {entry.playtimeMinutes != null ? (
-          <span className="img-chip inline-flex h-[15px] flex-none items-center rounded-full px-[6px] font-mono text-[9px] leading-none">
+          <span className="img-chip inline-flex h-[15px] flex-none items-center whitespace-nowrap rounded-full px-[6px] font-mono text-[9px] leading-none">
             {playtimeLabel(entry.playtimeMinutes)}
           </span>
         ) : null}
@@ -7129,6 +7203,7 @@ function LibraryEntryCompactRow({ entry, onOpen }: { entry: LibraryEntry; onOpen
       className="flex cursor-pointer items-center gap-2.5 border-b border-[var(--border)] py-2"
     >
       <h4 className="min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--text)]">{entry.title}</h4>
+      <IosPortTag appId={entry.iosAppId} name={entry.iosName} />
       <DevicePlatformMarks platforms={entry.devicePlatforms} />
       <RatingBadge score={entry.rating} count={entry.ratingCount} />
       <span className="flex-none font-mono text-[9.5px] text-[var(--dim2)]">{playtimeLabel(entry.playtimeMinutes)}</span>
@@ -7234,6 +7309,7 @@ function LibraryGameDetail({
           <span className="rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-[7px] py-[5px] font-mono text-[9.5px] leading-none text-[var(--accent)]">{groupName}</span>
           <span className="rounded-[8px] border border-[var(--border)] px-[7px] py-[5px] font-mono text-[9.5px] leading-none text-[var(--dim)]">{libOriginLabel(entry.origin)}</span>
           <RatingBadge score={entry.rating} count={entry.ratingCount} />
+          <IosPortTag appId={entry.iosAppId} name={entry.iosName} />
         </div>
         <dl className="mt-5 grid gap-2.5 rounded-[16px] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm shadow-[var(--glass-hi)] backdrop-blur-md">
           <div className="flex justify-between gap-4">
@@ -7255,6 +7331,24 @@ function LibraryGameDetail({
               )}
             </dd>
           </div>
+          {entry.iosAppId ? (
+            <div className="flex justify-between gap-4">
+              <dt className="shrink-0 text-[var(--dim)]">iOS 版</dt>
+              <dd className="text-right text-[var(--text)]">
+                {/* Two independent store links: the game can be owned on PC
+                    and separately available on the App Store. */}
+                <button
+                  type="button"
+                  onClick={() => window.open(`https://apps.apple.com/app/id${entry.iosAppId}`, "_blank")}
+                  className="text-[13px] font-medium underline decoration-dotted underline-offset-2"
+                  style={{ color: "#4da3ff" }}
+                  aria-label={`在 App Store 查看 ${entry.iosName ?? entry.title}`}
+                >
+                  {entry.iosName ?? "App Store"}
+                </button>
+              </dd>
+            </div>
+          ) : null}
           {entry.devicePlatforms.length > 0 ? (
             <div className="flex justify-between gap-4">
               <dt className="shrink-0 text-[var(--dim)]">可玩设备</dt>
@@ -7365,6 +7459,85 @@ function LibraryGameDetail({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Scrolls whichever layer owns the page: the SDK shell pins
+ *  [data-generated-space-root] as the scroller, while the standalone WKWebView
+ *  scrolls window/documentElement. Both are driven so the jump works in every
+ *  host. */
+function scrollPageToTop() {
+  const behavior: ScrollBehavior = "smooth";
+  window.scrollTo({ top: 0, behavior });
+  document.documentElement.scrollTo?.({ top: 0, behavior });
+  document.querySelector<HTMLElement>("[data-generated-space-root]")?.scrollTo?.({ top: 0, behavior });
+}
+
+/** Tracks whether the game library is actually being browsed: the section must
+ *  be on screen AND the page must be scrolled a full screen past the top. The
+ *  second condition is what keeps the button from appearing over the account
+ *  cards — it only shows once the user is deep inside the list. */
+function useLibraryBackToTop(enabled: boolean) {
+  const anchorRef = useRef<HTMLDivElement | null>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!enabled) {
+      setShown(false);
+      return;
+    }
+    const el = anchorRef.current;
+    if (!el) return;
+    const scroller = document.querySelector<HTMLElement>("[data-generated-space-root]");
+    const depth = () =>
+      Math.max(
+        window.scrollY || 0,
+        document.documentElement.scrollTop || 0,
+        document.body.scrollTop || 0,
+        scroller ? scroller.scrollTop || 0 : 0,
+      );
+    let inView = false;
+    const update = () => setShown(inView && depth() > 480);
+    const io = new IntersectionObserver(
+      (entries) => {
+        inView = entries.some((e) => e.isIntersecting);
+        update();
+      },
+      { root: scroller ?? null, threshold: 0 },
+    );
+    io.observe(el);
+    window.addEventListener("scroll", update, { passive: true });
+    scroller?.addEventListener("scroll", update, { passive: true });
+    update();
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", update);
+      scroller?.removeEventListener("scroll", update);
+    };
+  }, [enabled]);
+  return { anchorRef, shown };
+}
+
+/** Portalled to <body> because the pull-to-refresh gesture transforms <main>,
+ *  which would otherwise trap a position:fixed child inside the page flow. */
+function LibraryBackToTop({ shown }: { shown: boolean }) {
+  return createPortal(
+    <button
+      type="button"
+      aria-label="回到游戏库顶部"
+      aria-hidden={!shown}
+      tabIndex={shown ? 0 : -1}
+      onClick={() => scrollPageToTop()}
+      className={`fixed right-3.5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--accent-border)] bg-[var(--surface)] text-[var(--accent)] shadow-[0_10px_28px_rgba(8,12,26,0.28)] backdrop-blur-xl transition-all duration-200 ${
+        shown ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
+      }`}
+      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 72px)" }}
+    >
+      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 19V6" />
+        <path d="m5.5 12.5 6.5-6.5 6.5 6.5" />
+      </svg>
+    </button>,
+    document.body,
   );
 }
 
@@ -7592,6 +7765,7 @@ function MinePage({
 
   const data = accountsQuery.data;
   const groups = libraryQuery.data?.groups ?? [];
+  const backToTop = useLibraryBackToTop(groups.length > 0);
   const playtimeStatus = libraryQuery.data?.playtimeStatus ?? [];
   const primeLeft = primeQueueQuery.data?.items.length ?? 0;
   const openStatus = openPanel ? (data?.platforms ?? []).find((s) => s.platform === openPanel) ?? null : null;
@@ -8104,7 +8278,7 @@ function MinePage({
           ))}
         </div>
       ) : null}
-      <div className="grid gap-6">
+      <div ref={backToTop.anchorRef} className="grid gap-6">
         {groups.map((group) => {
           const sorted = sortLibEntries(group.entries, libSort);
           const ptStatus = playtimeStatus.find((s) => s.platform === group.platform);
@@ -8112,30 +8286,68 @@ function MinePage({
           const groupName = LIBRARY_GROUP_NAMES[group.platform] ?? group.platform;
           return (
             <section key={group.platform} aria-label={`${groupName} 游戏库`}>
-              <div className="mb-2.5 flex items-center gap-2">
-                <button
-                  type="button"
-                  aria-expanded={!folded}
-                  aria-label={`${folded ? "展开" : "收起"}${groupName}游戏库`}
-                  onClick={() => toggleLibFold(group.platform)}
-                  className="flex items-center gap-1.5"
-                >
-                  <h3 className="font-serif text-[16px] font-bold text-[var(--text)]">{groupName}</h3>
-                  <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    className={`h-4 w-4 flex-none text-[var(--dim2)] transition-transform duration-200 ${folded ? "-rotate-90" : ""}`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+              {(() => {
+                const brand = LIBRARY_GROUP_BRAND[group.platform] ?? LIBRARY_GROUP_BRAND.epic!;
+                return (
+                  <button
+                    type="button"
+                    aria-expanded={!folded}
+                    aria-label={`${folded ? "展开" : "收起"}${groupName}游戏库`}
+                    onClick={() => toggleLibFold(group.platform)}
+                    className="relative isolate mb-2.5 flex w-full items-center gap-3 overflow-hidden rounded-[18px] border border-white/12 px-3 py-2.5 text-left shadow-[0_10px_24px_rgba(8,12,26,.16)] transition-transform duration-200 active:scale-[0.985]"
+                    style={{
+                      backgroundImage: `radial-gradient(120% 150% at 88% -30%, ${brand.glow}, transparent 62%), linear-gradient(135deg, ${brand.from}, ${brand.to})`,
+                    }}
                   >
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </button>
-                <span className="font-mono text-[10px] text-[var(--dim2)]">{group.entries.length} 款</span>
-              </div>
+                    {/* Diagonal sheen + corner glow instead of a cropped logo
+                        watermark: a 90px mark cannot fit a 60px plate, and the
+                        fragment that survived read as stray letters. */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        backgroundImage:
+                          "linear-gradient(112deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.09) 48%, rgba(255,255,255,0) 58%)",
+                      }}
+                    />
+                    <span
+                      className="relative flex h-9 w-9 flex-none items-center justify-center rounded-[11px] border border-white/20 bg-white/10 backdrop-blur-sm"
+                      aria-hidden="true"
+                    >
+                      {brand.path ? (
+                        <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" style={{ fill: "rgba(255,255,255,.92)" }}>
+                          <path d={brand.path} />
+                        </svg>
+                      ) : (
+                        <span className="font-serif text-[15px] font-black text-white/90">{brand.mark}</span>
+                      )}
+                    </span>
+                    <span className="relative min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="truncate font-serif text-[15px] font-bold leading-tight text-white">{groupName}</span>
+                        {/* Count lives beside the name: on a narrow phone the
+                            right edge is needed for the chevron alone. */}
+                        <span className="flex-none rounded-full border border-white/15 bg-white/[0.14] px-1.5 py-[2px] font-mono text-[9px] leading-none text-white/90">
+                          {group.entries.length} 款
+                        </span>
+                      </span>
+                      <span className="mt-[3px] block font-mono text-[8.5px] font-semibold uppercase tracking-[0.16em] text-white/55">{brand.en}</span>
+                    </span>
+                    <svg
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      className={`relative h-4 w-4 flex-none text-white/75 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-200 ${folded ? "-rotate-90" : ""}`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+                );
+              })()}
               {folded ? null : (
                 <>
               {ptStatus?.state === "unsupported" && group.entries.length > 0 ? (
@@ -8173,6 +8385,7 @@ function MinePage({
         })}
         {libraryQuery.isPending ? <p className="py-6 text-center text-sm text-[var(--dim)]">加载中…</p> : null}
       </div>
+      <LibraryBackToTop shown={backToTop.shown} />
       {libGame ? (
         <LibraryGameDetail
           entry={libGame.entry}
