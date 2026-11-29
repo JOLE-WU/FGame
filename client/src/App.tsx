@@ -79,19 +79,63 @@ const GAME_PLATFORMS = [
 
 const PLATFORM_NAMES: Record<PlatformKey, string> = { epic: "Epic", steam: "Steam", gog: "GOG" };
 
-/* 平台账号卡品牌视觉：品牌渐变 + 大号 logo 水印（官方 simple-icons path） */
-const PLATFORM_BRAND: Record<PlatformKey, { path: string; from: string; to: string; glow: string }> = {
+/* 品牌皮肤：深浅三段底色 + 一束主光（含更亮的光核）+ 一束补光。
+   平台账号卡与游戏库分组头共用这份配色，两处的视觉语言才对得上。 */
+type BrandSkin = {
+  /** 底色三段：亮 → 中 → 暗，撑出体积 */
+  tint: [string, string, string];
+  /** 主光 */
+  bloom: string;
+  /** 主光核心：让"发光"有焦点，而不是糊成一团雾 */
+  core: string;
+  /** 对面的补光，拉开冷暖 */
+  bloom2: string;
+  /** 顶部 1px 品牌描边 */
+  line: string;
+  /** 图标底座的品牌辉光 */
+  halo: string;
+  /** 投影色 */
+  shadow: string;
+};
+const BRAND_SKIN: Record<PlatformKey, BrandSkin> = {
+  epic: {
+    tint: ["#2b2c3a", "#191a24", "#0a0b11"],
+    bloom: "rgba(122,134,236,.40)",
+    core: "rgba(172,182,255,.26)",
+    bloom2: "rgba(140,150,255,.22)",
+    line: "rgba(180,190,255,.55)",
+    halo: "rgba(150,160,255,.45)",
+    shadow: "rgba(105,115,185,.45)",
+  },
+  steam: {
+    tint: ["#14415c", "#0c2334", "#05121b"],
+    bloom: "rgba(48,158,225,.46)",
+    core: "rgba(120,215,255,.26)",
+    bloom2: "rgba(70,150,240,.22)",
+    line: "rgba(120,212,255,.60)",
+    halo: "rgba(90,200,255,.50)",
+    shadow: "rgba(35,125,195,.50)",
+  },
+  gog: {
+    tint: ["#241748", "#170e33", "#090416"],
+    bloom: "rgba(118,84,214,.36)",
+    core: "rgba(176,138,255,.22)",
+    bloom2: "rgba(205,105,235,.20)",
+    line: "rgba(196,160,255,.60)",
+    halo: "rgba(172,126,255,.50)",
+    shadow: "rgba(115,75,215,.50)",
+  },
+};
+/* 平台账号卡品牌视觉：品牌皮肤 + 大号 logo 水印（官方 simple-icons path） */
+const PLATFORM_BRAND: Record<PlatformKey, { path: string }> = {
   epic: {
     path: "M3.537 0C2.165 0 1.66.506 1.66 1.879V18.44a4.262 4.262 0 00.02.433c.031.3.037.59.316.92.027.033.311.245.311.245.153.075.258.13.43.2l8.335 3.491c.433.199.614.276.928.27h.002c.314.006.495-.071.928-.27l8.335-3.492c.172-.07.277-.124.43-.2 0 0 .284-.211.311-.243.28-.33.285-.621.316-.92a4.261 4.261 0 00.02-.434V1.879c0-1.373-.506-1.88-1.878-1.88zm13.366 3.11h.68c1.138 0 1.688.553 1.688 1.696v1.88h-1.374v-1.8c0-.369-.17-.54-.523-.54h-.235c-.367 0-.537.17-.537.539v5.81c0 .369.17.54.537.54h.262c.353 0 .523-.171.523-.54V8.619h1.373v2.143c0 1.144-.562 1.71-1.7 1.71h-.694c-1.138 0-1.7-.566-1.7-1.71V4.82c0-1.144.562-1.709 1.7-1.709zm-12.186.08h3.114v1.274H6.117v2.603h1.648v1.275H6.117v2.774h1.74v1.275h-3.14zm3.816 0h2.198c1.138 0 1.7.564 1.7 1.708v2.445c0 1.144-.562 1.71-1.7 1.71h-.799v3.338h-1.4zm4.53 0h1.4v9.201h-1.4zm-3.13 1.235v3.392h.575c.354 0 .523-.171.523-.54V4.965c0-.368-.17-.54-.523-.54zm-3.74 10.147a1.708 1.708 0 01.591.108 1.745 1.745 0 01.49.299l-.452.546a1.247 1.247 0 00-.308-.195.91.91 0 00-.363-.068.658.658 0 00-.28.06.703.703 0 00-.224.163.783.783 0 00-.151.243.799.799 0 00-.056.299v.008a.852.852 0 00.056.31.7.7 0 00.157.245.736.736 0 00.238.16.774.774 0 00.303.058.79.79 0 00.445-.116v-.339h-.548v-.565H7.37v1.255a2.019 2.019 0 01-.524.307 1.789 1.789 0 01-.683.123 1.642 1.642 0 01-.602-.107 1.46 1.46 0 01-.478-.3 1.371 1.371 0 01-.318-.455 1.438 1.438 0 01-.115-.58v-.008a1.426 1.426 0 01.113-.57 1.449 1.449 0 01.312-.46 1.418 1.418 0 01.474-.309 1.58 1.58 0 01.598-.111 1.708 1.708 0 01.045 0zm11.963.008a2.006 2.006 0 01.612.094 1.61 1.61 0 01.507.277l-.386.546a1.562 1.562 0 00-.39-.205 1.178 1.178 0 00-.388-.07.347.347 0 00-.208.052.154.154 0 00-.07.127v.008a.158.158 0 00.022.084.198.198 0 00.076.066.831.831 0 00.147.06c.062.02.14.04.236.061a3.389 3.389 0 01.43.122 1.292 1.292 0 01.328.17.678.678 0 01.207.24.739.739 0 01.071.337v.008a.865.865 0 01-.081.382.82.82 0 01-.229.285 1.032 1.032 0 01-.353.18 1.606 1.606 0 01-.46.061 2.16 2.16 0 01-.71-.116 1.718 1.718 0 01-.593-.346l.43-.514c.277.223.578.335.9.335a.457.457 0 00.236-.05.157.157 0 00.082-.142v-.008a.15.15 0 00-.02-.077.204.204 0 00-.073-.066.753.753 0 00-.143-.062 2.45 2.45 0 00-.233-.062 5.036 5.036 0 01-.413-.113 1.26 1.26 0 01-.331-.16.72.72 0 01-.222-.243.73.73 0 01-.082-.36v-.008a.863.863 0 01.074-.359.794.794 0 01.214-.283 1.007 1.007 0 01.34-.185 1.423 1.423 0 01.448-.066 2.006 2.006 0 01.025 0zm-9.358.025h.742l1.183 2.81h-.825l-.203-.499H8.623l-.198.498h-.81zm2.197.02h.814l.663 1.08.663-1.08h.814v2.79h-.766v-1.602l-.711 1.091h-.016l-.707-1.083v1.593h-.754zm3.469 0h2.235v.658h-1.473v.422h1.334v.61h-1.334v.442h1.493v.658h-2.255zm-5.3.897l-.315.793h.624zm-1.145 5.19h8.014l-4.09 1.348z",
-    from: "#313136", to: "#0c0c10", glow: "rgba(255,255,255,.12)",
   },
   steam: {
     path: "M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z",
-    from: "#2c4f70", to: "#101d2b", glow: "rgba(102,192,244,.22)",
   },
   gog: {
     path: "M7.15 15.24H4.36a.4.4 0 0 0-.4.4v2c0 .21.18.4.4.4h2.8v1.32h-3.5c-.56 0-1.02-.46-1.02-1.03v-3.39c0-.56.46-1.02 1.03-1.02h3.48v1.32zM8.16 11.54c0 .58-.47 1.05-1.05 1.05H2.63v-1.35h3.78a.4.4 0 0 0 .4-.4V6.39a.4.4 0 0 0-.4-.4H4.39a.4.4 0 0 0-.41.4v2.02c0 .23.18.4.4.4H6v1.35H3.68c-.58 0-1.05-.46-1.05-1.04V5.68c0-.57.47-1.04 1.05-1.04H7.1c.58 0 1.05.47 1.05 1.04v5.86zM21.36 19.36h-1.32v-4.12h-.93a.4.4 0 0 0-.4.4v3.72h-1.33v-4.12h-.93a.4.4 0 0 0-.4.4v3.72h-1.33v-4.42c0-.56.46-1.02 1.03-1.02h5.61v5.44zM21.37 11.54c0 .58-.47 1.05-1.05 1.05h-4.48v-1.35h3.78a.4.4 0 0 0 .4-.4V6.39a.4.4 0 0 0-.4-.4h-2.03a.4.4 0 0 0-.4.4v2.02c0 .23.18.4.4.4h1.62v1.35H16.9c-.58 0-1.05-.46-1.05-1.04V5.68c0-.57.47-1.04 1.05-1.04h3.43c.58 0 1.05.47 1.05 1.04v5.86zM13.72 4.64h-3.44c-.58 0-1.04.47-1.04 1.04v3.44c0 .58.46 1.04 1.04 1.04h3.44c.57 0 1.04-.46 1.04-1.04V5.68c0-.57-.47-1.04-1.04-1.04m-.3 1.75v2.02a.4.4 0 0 1-.4.4h-2.03a.4.4 0 0 1-.4-.4V6.4c0-.22.17-.4.4-.4H13c.23 0 .4.18.4.4zM12.63 13.92H9.24c-.57 0-1.03.46-1.03 1.02v3.39c0 .57.46 1.03 1.03 1.03h3.39c.57 0 1.03-.46 1.03-1.03v-3.39c0-.56-.46-1.02-1.03-1.02m-.3 1.72v2a.4.4 0 0 1-.4.4v-.01H9.94a.4.4 0 0 1-.4-.4v-1.99c0-.22.18-.4.4-.4h2c.22 0 .4.18.4.4zM23.49 1.1a1.74 1.74 0 0 0-1.24-.52H1.75A1.74 1.74 0 0 0 0 2.33v19.34a1.74 1.74 0 0 0 1.75 1.75h20.5A1.74 1.74 0 0 0 24 21.67V2.33c0-.48-.2-.92-.51-1.24m0 20.58a1.23 1.23 0 0 1-1.24 1.24H1.75A1.23 1.23 0 0 1 .5 21.67V2.33a1.23 1.23 0 0 1 1.24-1.24h20.5a1.24 1.24 0 0 1 1.24 1.24v19.34z",
-    from: "#7d5bd8", to: "#33215f", glow: "rgba(198,170,255,.26)",
   },
 };
 // Library groups also include the Prime redemption channels that have no
@@ -104,47 +148,53 @@ const LIBRARY_GROUP_NAMES: Record<string, string> = {
   legacy: "Legacy Games",
 };
 
-// Group-card look for the game library headers: each platform gets its own
-// brand gradient with the logo as a large watermark, so a folded shelf still
-// reads as "Epic / Steam / GOG" at a glance instead of a plain text row.
-const LIBRARY_GROUP_BRAND: Record<string, { path?: string; mark: string; en: string; from: string; to: string; glow: string }> = {
+// Group-card look for the game library headers. Each shelf is a "tinted glass"
+// plate: a brand-tinted dark base for volume, a soft brand bloom on the left
+// (behind the logo), a cooler counter-light top-right, a 1px brand hairline on
+// the top edge and a fine grain so the surface does not look like flat paint.
+// A plain 135° gradient read cheap on OLED; layering light over a tinted base
+// keeps the colour identity without turning the shelf into a candy bar.
+type LibGroupBrand = BrandSkin & { path?: string; mark: string; en: string };
+const LIBRARY_GROUP_BRAND: Record<string, LibGroupBrand> = {
   epic: {
     path: PLATFORM_BRAND.epic.path,
     mark: "E",
     en: "EPIC GAMES",
-    from: "#34343a",
-    to: "#0b0b0e",
-    glow: "rgba(255,255,255,.16)",
+    ...BRAND_SKIN.epic,
   },
   steam: {
     path: PLATFORM_BRAND.steam.path,
     mark: "S",
     en: "STEAM",
-    from: "#2f5878",
-    to: "#0c1a26",
-    glow: "rgba(102,192,244,.26)",
+    ...BRAND_SKIN.steam,
   },
   gog: {
     path: PLATFORM_BRAND.gog.path,
     mark: "G",
     en: "GOG.COM",
-    from: "#6d4fd0",
-    to: "#281a4d",
-    glow: "rgba(198,170,255,.3)",
+    ...BRAND_SKIN.gog,
   },
   amazon: {
     mark: "P",
     en: "PRIME GAMING",
-    from: "#3a4a5e",
-    to: "#141c25",
-    glow: "rgba(255,169,60,.28)",
+    tint: ["#14344f", "#0c1e30", "#050d16"],
+    bloom: "rgba(30,110,190,.44)",
+    core: "rgba(90,170,255,.24)",
+    bloom2: "rgba(255,150,45,.18)",
+    line: "rgba(255,176,72,.50)",
+    halo: "rgba(255,168,60,.42)",
+    shadow: "rgba(175,115,40,.42)",
   },
   legacy: {
     mark: "L",
     en: "LEGACY GAMES",
-    from: "#4b4030",
-    to: "#1a1611",
-    glow: "rgba(214,183,120,.22)",
+    tint: ["#332619", "#22180f", "#0e0904"],
+    bloom: "rgba(160,112,58,.42)",
+    core: "rgba(255,208,140,.22)",
+    bloom2: "rgba(232,180,110,.18)",
+    line: "rgba(238,198,132,.50)",
+    halo: "rgba(232,192,120,.40)",
+    shadow: "rgba(165,125,75,.42)",
   },
 };
 
@@ -8090,27 +8140,50 @@ function MinePage({
           const totalInLibrary = group?.entries.length ?? 0;
           const isOpen = openPanel === status.platform;
           const brand = PLATFORM_BRAND[status.platform];
+          const skin = BRAND_SKIN[status.platform];
           return (
             <div
               key={status.platform}
-              className={`relative isolate min-h-[100px] overflow-hidden rounded-[16px] border px-2.5 py-2.5 shadow-[var(--glass-hi)] transition-[border-color] ${
+              className={`relative isolate min-h-[100px] overflow-hidden rounded-[16px] border px-2.5 py-2.5 transition-[border-color] ${
                 isOpen ? "border-white/70" : "border-white/15"
               }`}
               style={{
-                backgroundImage: `radial-gradient(115% 85% at 88% 6%, ${brand.glow}, transparent 58%), linear-gradient(150deg, ${brand.from}, ${brand.to})`,
+                backgroundImage: `radial-gradient(48% 88% at 14% 6%, ${skin.core}, transparent 74%), radial-gradient(78% 110% at 8% 0%, ${skin.bloom}, transparent 68%), radial-gradient(90% 120% at 96% 108%, ${skin.bloom2}, transparent 66%), linear-gradient(158deg, ${skin.tint[0]} 0%, ${skin.tint[1]} 52%, ${skin.tint[2]} 100%)`,
+                boxShadow: `inset 0 1px 0 rgba(255,255,255,.16), inset 0 -16px 24px -20px rgba(0,0,0,.85), 0 10px 22px -14px ${skin.shadow}`,
               }}
             >
-              {/* 品牌 logo 水印背景 */}
+              {/* 品牌 logo 水印背景（压到很淡，只当纹理，不做主角） */}
               <svg
                 viewBox="0 0 24 24"
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-4 -top-3 h-[84px] w-[84px] -rotate-12"
-                style={{ fill: "rgba(255,255,255,0.17)" }}
+                style={{ fill: "rgba(255,255,255,0.12)" }}
               >
                 <path d={brand.path} />
               </svg>
-              {/* 顶部高光描边 */}
-              <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/25" />
+              {/* 顶部品牌描边 */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-2 top-0 h-px"
+                style={{ backgroundImage: `linear-gradient(90deg, transparent, ${skin.line}, transparent)` }}
+              />
+              {/* 细颗粒 */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-[0.14]"
+                style={{
+                  backgroundImage: "radial-gradient(rgba(255,255,255,.55) .5px, transparent .5px)",
+                  backgroundSize: "4px 4px",
+                  WebkitMaskImage: "radial-gradient(120% 100% at 50% 0%, #000, transparent 78%)",
+                  maskImage: "radial-gradient(120% 100% at 50% 0%, #000, transparent 78%)",
+                }}
+              />
+              {/* 顶部玻璃高光 */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{ backgroundImage: "linear-gradient(to bottom, rgba(255,255,255,.12), transparent 46%)" }}
+              />
               <div className="relative z-[1] flex items-center gap-1.5">
                 <span
                   aria-hidden="true"
@@ -8294,24 +8367,53 @@ function MinePage({
                     aria-expanded={!folded}
                     aria-label={`${folded ? "展开" : "收起"}${groupName}游戏库`}
                     onClick={() => toggleLibFold(group.platform)}
-                    className="relative isolate mb-2.5 flex w-full items-center gap-3 overflow-hidden rounded-[18px] border border-white/12 px-3 py-2.5 text-left shadow-[0_10px_24px_rgba(8,12,26,.16)] transition-transform duration-200 active:scale-[0.985]"
+                    className="relative isolate mb-2.5 flex w-full items-center gap-3 overflow-hidden rounded-[18px] border border-white/10 px-3 py-2.5 text-left transition-transform duration-200 active:scale-[0.985]"
                     style={{
-                      backgroundImage: `radial-gradient(120% 150% at 88% -30%, ${brand.glow}, transparent 62%), linear-gradient(135deg, ${brand.from}, ${brand.to})`,
+                      backgroundImage: `radial-gradient(26% 92% at 5% 50%, ${brand.core}, transparent 72%), radial-gradient(52% 150% at 2% 52%, ${brand.bloom}, transparent 68%), radial-gradient(56% 118% at 100% -30%, ${brand.bloom2}, transparent 62%), linear-gradient(112deg, ${brand.tint[0]} 0%, ${brand.tint[1]} 44%, ${brand.tint[2]} 100%)`,
+                      boxShadow: `inset 0 1px 0 rgba(255,255,255,.18), inset 0 -18px 26px -20px rgba(0,0,0,.9), 0 14px 30px -16px ${brand.shadow}, 0 2px 6px rgba(6,10,22,.18)`,
                     }}
                   >
-                    {/* Diagonal sheen + corner glow instead of a cropped logo
-                        watermark: a 90px mark cannot fit a 60px plate, and the
-                        fragment that survived read as stray letters. */}
+                    {/* 底部压暗，把亮光收在左上，卡片才有体积而不是一块色板 */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%]"
+                      style={{ backgroundImage: "linear-gradient(to top, rgba(0,0,0,.30), transparent)" }}
+                    />
+                    {/* 顶部 1px 品牌描边：像玻璃被打亮的那一条棱 */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-4 top-0 h-px"
+                      style={{ backgroundImage: `linear-gradient(90deg, transparent, ${brand.line}, transparent)` }}
+                    />
+                    {/* 细颗粒，去掉纯色渐变的塑料感（只在右上渐隐，避免糊字） */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 opacity-[0.16]"
+                      style={{
+                        backgroundImage: "radial-gradient(rgba(255,255,255,.55) .55px, transparent .55px)",
+                        backgroundSize: "5px 5px",
+                        WebkitMaskImage: "radial-gradient(122% 112% at 90% -10%, #000, transparent 72%)",
+                        maskImage: "radial-gradient(122% 112% at 90% -10%, #000, transparent 72%)",
+                      }}
+                    />
+                    {/* 斜向掠光：一层极淡的镜面高光扫过，比纯渐变更像实体材质 */}
                     <span
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0"
-                      style={{
-                        backgroundImage:
-                          "linear-gradient(112deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.09) 48%, rgba(255,255,255,0) 58%)",
-                      }}
+                      style={{ backgroundImage: "linear-gradient(102deg, transparent 40%, rgba(255,255,255,.055) 50%, transparent 60%)" }}
+                    />
+                    {/* 顶部高光 */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={{ backgroundImage: "linear-gradient(to bottom, rgba(255,255,255,.12), transparent 38%)" }}
                     />
                     <span
-                      className="relative flex h-9 w-9 flex-none items-center justify-center rounded-[11px] border border-white/20 bg-white/10 backdrop-blur-sm"
+                      className="relative flex h-9 w-9 flex-none items-center justify-center rounded-[11px] border border-white/22 backdrop-blur-sm"
+                      style={{
+                        backgroundImage: "linear-gradient(160deg, rgba(255,255,255,.22), rgba(255,255,255,.06))",
+                        boxShadow: `inset 0 1px 0 rgba(255,255,255,.32), 0 0 22px -5px ${brand.halo}`,
+                      }}
                       aria-hidden="true"
                     >
                       {brand.path ? (
@@ -8333,18 +8435,24 @@ function MinePage({
                       </span>
                       <span className="mt-[3px] block font-mono text-[8.5px] font-semibold uppercase tracking-[0.16em] text-white/55">{brand.en}</span>
                     </span>
-                    <svg
-                      viewBox="0 0 24 24"
+                    <span
                       aria-hidden="true"
-                      className={`relative h-4 w-4 flex-none text-white/75 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-200 ${folded ? "-rotate-90" : ""}`}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
+                      className="relative flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full border border-white/15 bg-white/[0.09]"
+                      style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,.20)" }}
                     >
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
+                      <svg
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        className={`h-[13px] w-[13px] text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-200 ${folded ? "-rotate-90" : ""}`}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </span>
                   </button>
                 );
               })()}
