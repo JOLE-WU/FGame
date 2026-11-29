@@ -7034,6 +7034,21 @@ function steamCoverFallbacks(entry: LibraryEntry): string[] {
   ];
 }
 
+/** 分组头背景用的封面墙：取该平台前几张封面（都用列表里已加载的图，命中缓存不额外请求），
+    没有封面的条目跳过；一张都没有时返回空数组，卡片退回纯品牌色。 */
+function libGroupCovers(entries: LibraryEntry[], slots = 4): string[] {
+  const picked: string[] = [];
+  for (const e of entries) {
+    const src = e.imageUrl || steamCoverFallbacks(e)[0];
+    if (src && !picked.includes(src)) picked.push(src);
+    if (picked.length >= slots) break;
+  }
+  // 库里只有一两款时，把已有的封面循环铺满整条，否则每格被拉成一张大图，
+  // 各平台卡片的节奏就不一致了。
+  if (picked.length === 0) return [];
+  return Array.from({ length: slots }, (_, i) => picked[i % picked.length]!);
+}
+
 function sortLibEntries(entries: LibraryEntry[], sort: LibSort): LibraryEntry[] {
   if (sort === "default") return entries;
   const arr = [...entries];
@@ -8361,18 +8376,68 @@ function MinePage({
             <section key={group.platform} aria-label={`${groupName} 游戏库`}>
               {(() => {
                 const brand = LIBRARY_GROUP_BRAND[group.platform] ?? LIBRARY_GROUP_BRAND.epic!;
+                const covers = libGroupCovers(group.entries);
                 return (
                   <button
                     type="button"
                     aria-expanded={!folded}
                     aria-label={`${folded ? "展开" : "收起"}${groupName}游戏库`}
                     onClick={() => toggleLibFold(group.platform)}
-                    className="relative isolate mb-2.5 flex w-full items-center gap-3 overflow-hidden rounded-[18px] border border-white/10 px-3 py-2.5 text-left transition-transform duration-200 active:scale-[0.985]"
+                    className="relative isolate mb-2.5 flex min-h-[62px] w-full items-center gap-3 overflow-hidden rounded-[18px] border border-white/10 px-3 py-3 text-left transition-transform duration-200 active:scale-[0.985]"
                     style={{
                       backgroundImage: `radial-gradient(26% 92% at 5% 50%, ${brand.core}, transparent 72%), radial-gradient(52% 150% at 2% 52%, ${brand.bloom}, transparent 68%), radial-gradient(56% 118% at 100% -30%, ${brand.bloom2}, transparent 62%), linear-gradient(112deg, ${brand.tint[0]} 0%, ${brand.tint[1]} 44%, ${brand.tint[2]} 100%)`,
                       boxShadow: `inset 0 1px 0 rgba(255,255,255,.18), inset 0 -18px 26px -20px rgba(0,0,0,.9), 0 14px 30px -16px ${brand.shadow}, 0 2px 6px rgba(6,10,22,.18)`,
                     }}
                   >
+                    {/* 封面墙：本平台的真实游戏封面铺在右半侧，左侧渐隐给文字让位。
+                        直接用列表里已经加载过的 imageUrl，命中缓存、不额外发请求。 */}
+                    {covers.length > 0 ? (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -inset-2 flex overflow-hidden"
+                        style={{
+                          filter: "saturate(1.1) brightness(.78) contrast(1.04) blur(3px)",
+                          // 左三分之一留纯品牌色给标题，图片从 1/3 处渐入，构图才像"色块 + 照片"而不是糊一条
+                          WebkitMaskImage: "linear-gradient(90deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,.6) 18%, #000 44%)",
+                          maskImage: "linear-gradient(90deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,.6) 18%, #000 44%)",
+                        }}
+                      >
+                        {covers.map((src, i) => (
+                          <span
+                            key={`${src}-${i}`}
+                            className="flex-1"
+                            style={{
+                              backgroundImage: `url("${src}")`,
+                              backgroundSize: "cover",
+                              // 往上取景：Steam 竖版封面的 logo 多在中下部，抬高取景区能避开一半
+                              backgroundPosition: "center 18%",
+                              boxShadow: i === 0 ? "none" : "inset 1px 0 0 rgba(0,0,0,.45)",
+                            }}
+                          />
+                        ))}
+                      </span>
+                    ) : null}
+                    {/* 品牌染色：让风格迥异的封面（红/蓝/绿）统一到平台色里 */}
+                    {covers.length > 0 ? (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 opacity-[0.32]"
+                        style={{
+                          backgroundImage: `linear-gradient(112deg, ${brand.tint[0]} 0%, ${brand.tint[1]} 52%, ${brand.tint[2]} 100%)`,
+                        }}
+                      />
+                    ) : null}
+                    {/* 左侧压暗：文字区必须干净，图片只做背景 */}
+                    {covers.length > 0 ? (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          backgroundImage:
+                            "linear-gradient(90deg, rgba(0,0,0,.52) 0%, rgba(0,0,0,.30) 26%, rgba(0,0,0,.06) 52%, rgba(0,0,0,.02) 80%, rgba(0,0,0,.22) 100%)",
+                        }}
+                      />
+                    ) : null}
                     {/* 底部压暗，把亮光收在左上，卡片才有体积而不是一块色板 */}
                     <span
                       aria-hidden="true"
