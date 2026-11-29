@@ -2226,9 +2226,14 @@ const STEAM_PAGE_HEADERS: Record<string, string> = {
 // is the localized figure and must be ignored.
 const REVIEW_SENTENCE = /(\d{1,3})%\s+of\s+the\s+([\d,]+)\s+user reviews for this game are positive/i;
 
-async function fetchSteamReviewByAppid(appid: string): Promise<{ pct: number | null; count: number | null }> {
+// `null` means "could not read the page at all" (timeout / non-200 / dropped
+// connection) as opposed to { pct: null }, which means "the page loaded and
+// genuinely carries no review sentence". The two must not be conflated: a
+// dropped connection during one library open must not cache the game as
+// "no reviews" for a month.
+async function fetchSteamReviewByAppid(appid: string): Promise<{ pct: number | null; count: number | null } | null> {
   // The storefront drops connections under load; one retry roughly halves the
-  // miss rate, and a 15s cap keeps a dead page from stalling a whole batch.
+  // failure rate, and a 15s cap keeps a dead page from stalling a whole batch.
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await fetch(
@@ -2244,15 +2249,18 @@ async function fetchSteamReviewByAppid(appid: string): Promise<{ pct: number | n
       if (!Number.isFinite(pct) || pct < 0 || pct > 100) return { pct: null, count: null };
       return { pct, count: Number.isFinite(count) ? count : null };
     } catch {
-      // network hiccup or timeout — retry once, then report a miss
+      // network hiccup or timeout — retry once, then report a failure
     }
   }
-  return { pct: null, count: null };
+  return null;
 }
 
-async function fetchSteamReviewByTitle(title: string): Promise<SteamReview | null> {
+/** Returns the resolved review, null when Steam has no such game, or "failed"
+ *  when the lookup itself broke (so the caller can leave the cache alone). */
+async function fetchSteamReviewByTitle(title: string): Promise<SteamReview | null | "failed"> {
   const clean = baseTitle(title).trim();
   if (clean.length < 2) return null;
+  let sawAnswer = false;
   const words = clean.split(" ");
   const candidates = [
     clean,
@@ -2273,6 +2281,7 @@ async function fetchSteamReviewByTitle(title: string): Promise<SteamReview | nul
         );
         if (!sres.ok) continue;
         const sdata = (await sres.json()) as Record<string, unknown>;
+        sawAnswer = true;
         const items = Array.isArray(sdata.items) ? (sdata.items as Record<string, unknown>[]) : [];
         if (items.length === 0) continue;
         const want = normName(cand);
@@ -2282,13 +2291,16 @@ async function fetchSteamReviewByTitle(title: string): Promise<SteamReview | nul
         if (!pick || typeof pick.id !== "number") continue;
         const appid = String(pick.id);
         const review = await fetchSteamReviewByAppid(appid);
+        // Matched a game but could not open its page — a transient failure,
+        // not "this game has no reviews".
+        if (review === null) return "failed";
         return { pct: review.pct, count: review.count, appid };
       } catch {
         // try next candidate / locale
       }
     }
   }
-  return null;
+  return sawAnswer ? null : "failed";
 }
 
 // ---------- iOS port lookup for the game library ----------
@@ -2335,9 +2347,12 @@ function normNameKeepPunct(s: string): string {
     .trim();
 }
 
-async function fetchIosPortByTitle(title: string): Promise<IosPort | null> {
+/** Returns the App Store release, null when there is none, or "failed" when
+ *  the lookup itself broke (caller then keeps the previous cached answer). */
+async function fetchIosPortByTitle(title: string): Promise<IosPort | null | "failed"> {
   const clean = baseTitle(title).trim();
   if (clean.length < 2) return null;
+  let sawAnswer = false;
   const terms = [clean];
   const short = clean.split(/\s[-–:]\s/)[0];
   if (short && short !== clean && short.length >= 2) terms.push(short);
@@ -2352,6 +2367,7 @@ async function fetchIosPortByTitle(title: string): Promise<IosPort | null> {
         );
         if (!res.ok) continue;
         const data = (await res.json()) as Record<string, unknown>;
+        sawAnswer = true;
         const results = Array.isArray(data.results) ? (data.results as Record<string, unknown>[]) : [];
         if (results.length === 0) continue;
         const hit = matchIosCandidate(clean, results);
@@ -2364,7 +2380,7 @@ async function fetchIosPortByTitle(title: string): Promise<IosPort | null> {
       }
     }
   }
-  return null;
+  return sawAnswer ? null : "failed";
 }
 
 async function fetchEpicProductDetail(slug: string): Promise<LibGameDetail | null> {
@@ -8335,9 +8351,13 @@ export const Actions = {
           let appid = game.appid ?? hit?.appid ?? null;
           const iosAppId = iosFresh ? (hit?.iosAppId ?? null) : null;
           const iosName = iosFresh ? (hit?.iosName ?? null) : null;
-          // Boxed so the closure below can fill it without TypeScript
-          // narrowing the variable to its initial null.
-          const iosBox: { hit: IosPort | null } = { hit: null };
+          // Boxed so the closures below can fill them without TypeScript
+          // narrowing the variables to their initial values.
+          const box: { ios: IosPort | null; steamFailed: boolean; iosFailed: boolean } = {
+            ios: null,
+            steamFailed: false,
+            iosFailed: false,
+          };
 
           const work: Promise<void>[] = [];
           if (!steamFresh) {
@@ -8345,12 +8365,16 @@ export const Actions = {
               (async () => {
                 if (appid && /^\d+$/.test(appid)) {
                   const r = await fetchSteamReviewByAppid(appid);
-                  score = r.pct;
-                  reviewCount = r.count;
+                  if (r === null) box.steamFailed = true;
+                  else {
+                    score = r.pct;
+                    reviewCount = r.count;
+                  }
                 }
-                if (score == null) {
+                if (score == null && !box.steamFailed) {
                   const byTitle = await fetchSteamReviewByTitle(game.title);
-                  if (byTitle) {
+                  if (byTitle === "failed") box.steamFailed = true;
+                  else if (byTitle) {
                     score = byTitle.pct;
                     reviewCount = byTitle.count;
                     appid = byTitle.appid ?? appid;
@@ -8362,21 +8386,26 @@ export const Actions = {
           if (!iosFresh) {
             work.push(
               (async () => {
-                iosBox.hit = await fetchIosPortByTitle(game.title);
+                const r = await fetchIosPortByTitle(game.title);
+                if (r === "failed") box.iosFailed = true;
+                else box.ios = r;
               })(),
             );
           }
           if (work.length > 0) await Promise.all(work);
 
+          // A failed lookup keeps the previous answer AND its old timestamp,
+          // so the next library open tries again instead of serving a hole
+          // for the length of the miss TTL.
           const row = {
             key,
-            score,
-            reviewCount,
-            appid,
-            checkedAt: steamFresh ? (hit?.checkedAt ?? now) : Date.now(),
-            iosAppId: iosBox.hit ? iosBox.hit.appId : iosAppId,
-            iosName: iosBox.hit ? iosBox.hit.name : iosName,
-            iosCheckedAt: iosFresh ? (hit?.iosCheckedAt ?? now) : Date.now(),
+            score: box.steamFailed ? (hit?.score ?? null) : score,
+            reviewCount: box.steamFailed ? (hit?.reviewCount ?? null) : reviewCount,
+            appid: box.steamFailed ? (hit?.appid ?? appid) : appid,
+            checkedAt: box.steamFailed ? (hit?.checkedAt ?? 0) : steamFresh ? (hit?.checkedAt ?? now) : now,
+            iosAppId: box.iosFailed ? (hit?.iosAppId ?? null) : box.ios ? box.ios.appId : iosAppId,
+            iosName: box.iosFailed ? (hit?.iosName ?? null) : box.ios ? box.ios.name : iosName,
+            iosCheckedAt: box.iosFailed ? (hit?.iosCheckedAt ?? 0) : iosFresh ? (hit?.iosCheckedAt ?? now) : now,
           };
           resolved.set(key, {
             score: row.score,
