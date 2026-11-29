@@ -5417,7 +5417,7 @@ function GamesPage({
             type="button"
             aria-label="打开 Prime 一键领取队列"
             onClick={onOpenPrimeClaim}
-            className="cta-hard flex-none bg-grad px-4 py-2.5 text-[13px] font-bold text-[var(--accent-ink)]"
+            className="cta-hard flex-none rounded-[14px] bg-grad px-4 py-2.5 text-[13px] font-bold text-[var(--accent-ink)]"
           >
             一键领取
           </button>
@@ -8724,7 +8724,7 @@ function MinePage({
               type="button"
               aria-label="打开 Prime 一键领取队列"
               onClick={onOpenPrimeClaim}
-              className="cta-hard relative flex-none bg-white px-4 py-2.5 text-[13px] font-bold text-[#0b1220]"
+              className="cta-hard relative flex-none rounded-[14px] bg-white px-4 py-2.5 text-[13px] font-bold text-[#0b1220]"
             >
               一键领取
             </button>
