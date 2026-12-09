@@ -12,6 +12,7 @@
  */
 import http from "node:http";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { gzipSync } from "node:zlib";
 import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, normalize, resolve } from "node:path";
 import { Actions, warmAppRankings } from "./actions";
@@ -247,11 +248,22 @@ async function toWebRequest(req: http.IncomingMessage): Promise<Request> {
   });
 }
 
-async function writeResponse(web: Response, res: http.ServerResponse): Promise<void> {
+/** Text payloads only: listDeals alone is ~530 KB of JSON, and on cellular
+ *  that download dominated the iOS cold start. Images are already compressed. */
+const COMPRESSIBLE = /^(?:text\/|application\/(?:json|javascript|manifest)|image\/svg)/i;
+
+async function writeResponse(web: Response, res: http.ServerResponse, accept: string): Promise<void> {
   const headers: Record<string, string> = {};
   web.headers.forEach((v, k) => (headers[k] = v));
+  let buf = Buffer.from(await web.arrayBuffer());
+  const type = headers["content-type"] ?? "";
+  if (buf.length > 1024 && !headers["content-encoding"] && /\bgzip\b/.test(accept) && COMPRESSIBLE.test(type)) {
+    buf = gzipSync(buf, { level: 6 });
+    headers["content-encoding"] = "gzip";
+    headers["vary"] = "Accept-Encoding";
+    delete headers["content-length"];
+  }
   res.writeHead(web.status, headers);
-  const buf = Buffer.from(await web.arrayBuffer());
   res.end(buf.length ? buf : undefined);
 }
 
@@ -261,7 +273,7 @@ const server = http.createServer((req, res) => {
       const scope = scopeFromRequest(req);
       const webReq = await toWebRequest(req);
       const web = await requestScope.run(scope, () => route(webReq));
-      await writeResponse(web, res);
+      await writeResponse(web, res, String(req.headers["accept-encoding"] ?? ""));
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       console.error("[fgame] request error", message);

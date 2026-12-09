@@ -29,12 +29,46 @@
         document.documentElement.dataset.theme = "dark";
       }
     </script>
+    <style>
+      /* Pre-React paint: the WebView used to show an empty dark page until the
+         bundle parsed and React committed. A static mark makes that gap look
+         like the app starting rather than a black screen. Removed in main.tsx. */
+      html, body { margin: 0; background: #0b0b0c; }
+      html[data-theme="light"], html[data-theme="light"] body { background: #ffffff; }
+      /* The icon is nailed to the exact screen centre — the native LaunchScreen
+         draws the same mark in the same place, so the hand-off has no jump. */
+      #boot-splash {
+        position: fixed; inset: 0; z-index: 9999; background: #0b0b0c;
+        transition: opacity .22s ease;
+      }
+      html[data-theme="light"] #boot-splash { background: #ffffff; }
+      #boot-splash img {
+        position: absolute; left: 50%; top: 50%; width: 88px; height: 88px;
+        transform: translate(-50%, -50%); border-radius: 22.4%; display: block;
+      }
+      #boot-splash .wm {
+        position: absolute; left: 0; right: 0; top: calc(50% + 58px); text-align: center;
+        font: 800 20px/1 ui-serif, Georgia, "Songti SC", serif; color: #f4f1ea;
+      }
+      html[data-theme="light"] #boot-splash .wm { color: #141416; }
+      #boot-splash .sub {
+        position: absolute; left: 0; right: 0; top: calc(50% + 86px); text-align: center;
+        font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #7f7c74; letter-spacing: .22em;
+      }
+      #boot-splash.is-gone { opacity: 0; }
+      @media (prefers-reduced-motion: reduce) { #boot-splash { transition: none; } }
+    </style>
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <title>FGame · 限免日报</title>
     <script src="./src/main.tsx" type="module"></script>
   </head>
   <body>
+    <div id="boot-splash" aria-hidden="true">
+      <img src="./icon-192.png" alt="" />
+      <div class="wm">FGame</div>
+      <div class="sub">限免日报</div>
+    </div>
     <div
       data-generated-space-root=""
       data-generated-space-slug="bai-piao-kong-jian"

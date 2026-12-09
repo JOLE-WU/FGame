@@ -26,3 +26,15 @@ createRoot(rootEl).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// The static boot mark in index.html stays until React has actually painted,
+// then fades out — otherwise the hand-off shows a frame of empty page.
+const bootSplash = document.getElementById("boot-splash");
+if (bootSplash) {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      bootSplash.classList.add("is-gone");
+      window.setTimeout(() => bootSplash.remove(), 260);
+    });
+  });
+}

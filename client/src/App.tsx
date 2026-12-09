@@ -10075,6 +10075,42 @@ function usePullToRefresh(onRefresh: () => Promise<void>) {
 
 // ---------- app root ----------
 
+/** First-paint skeleton for the deals list. The shell used to render nothing
+ *  but a "加载中…" line until the (previously 540 KB) listDeals call landed, so
+ *  a cold start looked like a blank/black window; drawing the page's bones
+ *  makes the wait read as loading instead of broken. */
+function FirstPaintSkeleton() {
+  const bar = "animate-pulse rounded-full bg-[var(--surface2)]";
+  return (
+    <div aria-busy="true" aria-label="正在加载">
+      <div className="flex items-end gap-2 pb-1 pt-4">
+        <div className={`${bar} h-[26px] w-[104px]`} />
+        <div className={`${bar} h-[9px] w-[88px] opacity-70`} />
+      </div>
+      <div className="mt-3 flex gap-2">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className={`${bar} h-8 w-[72px]`} />
+        ))}
+      </div>
+      <div className="mt-4 space-y-2.5">
+        {[0, 1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="flex items-center gap-3 rounded-[16px] border border-[var(--glass-edge)] bg-[var(--surface)] p-3.5"
+          >
+            <div className={`${bar} h-14 w-14 flex-none rounded-[12px]`} />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className={`${bar} h-3.5 w-2/3`} />
+              <div className={`${bar} h-3 w-1/3 opacity-70`} />
+            </div>
+            <div className={`${bar} h-7 w-16 flex-none rounded-[10px] opacity-80`} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   const queryClient = useQueryClient();
   // Pull-to-refresh re-fetches whatever this tab currently shows (deals,
@@ -10264,7 +10300,7 @@ export function App() {
       <PullRefreshIndicator indicatorRef={ptr.indicatorRef} phase={ptr.phase} stamp={ptr.stamp} />
       <main ref={ptr.contentRef} className="mx-auto w-full max-w-3xl px-[22px] pb-[92px]">
         {dealsQuery.isPending ? (
-          <p className="py-16 text-center text-sm text-[var(--dim)]">加载中…</p>
+          <FirstPaintSkeleton />
         ) : dealsQuery.error ? (
           <div className="mt-6 rounded-[16px] border border-[var(--glass-edge)] bg-[var(--surface)] shadow-[var(--glass-hi)] backdrop-blur-md p-6 text-center">
             <p className="text-sm font-semibold text-[var(--warn)]">加载失败</p>
