@@ -1,6 +1,6 @@
 {
   "name": "fgame",
-  "version": "1.0.47",
+  "version": "1.0.48",
   "private": true,
   "type": "module",
   "description": "FGame — 游戏 / 应用 / 云服务限免日报（iOS App + Web）",
@@ -27,6 +27,7 @@
     "drizzle-orm": "0.45.2",
     "react": "19.2.5",
     "react-dom": "19.2.5",
+    "sharp": "^0.35.6",
     "zod": "4.4.3"
   },
   "devDependencies": {

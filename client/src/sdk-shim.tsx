@@ -58,6 +58,30 @@ export function resolveMediaUrl(url: string | null | undefined): string | null {
 }
 
 /**
+ * Cover art is routed through the same backend (`/img?u=…&w=…`) instead of
+ * being loaded from the store CDNs directly. Steam's fastly edge is
+ * unreachable on a lot of mainland mobile networks — the library then shows
+ * nothing but grey letter plates — while the server can fetch it fine and
+ * caches a downscaled WebP on disk. Non-http values (already-proxied paths,
+ * `data:` URLs) pass through untouched.
+ */
+export function coverUrl(url: string | null | undefined, width = 480): string | null {
+  if (!url) return null;
+  if (!/^https?:/i.test(url)) return resolveMediaUrl(url);
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  // Already ours (blob storage or a previous proxy hop): leave it alone.
+  if (parsed.pathname.startsWith("/img") || parsed.pathname.startsWith("/blobs")) {
+    return resolveMediaUrl(url);
+  }
+  return resolveMediaUrl(`/img?u=${encodeURIComponent(url)}&w=${width}`);
+}
+
+/**
  * Third-party login (Steam OpenID) needs an https realm / return_to. The iOS
  * WKWebView runs on `capacitor://localhost`, which Steam rejects outright and
  * renders as a blank page, so callbacks must always target the public origin

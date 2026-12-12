@@ -12,7 +12,9 @@
  */
 import http from "node:http";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
+import sharp from "sharp";
 import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, normalize, resolve } from "node:path";
 import { Actions, warmAppRankings } from "./actions";
@@ -189,6 +191,160 @@ function blobMime(buf: Buffer): string {
   return "application/octet-stream";
 }
 
+/* ------------------------------------------------------------------ */
+/* Cover proxy                                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The phone cannot count on reaching the stores' CDNs: Steam's fastly edge
+ * (shared.fastly.steamstatic.com) is routinely unreachable on mainland
+ * mobile networks, and the iOS WKWebView gives no useful error — covers just
+ * render as grey letter plates. This server has working egress, so it fetches
+ * each cover once, downscales it to the width the layout actually uses, and
+ * serves the WebP from disk for a month.
+ *
+ *   GET /img?u=<absolute source URL>&w=<css px width>   (w optional)
+ */
+const IMG_DIR = join(BLOBS_DIR, "imgcache");
+/**
+ * Reject anything that could reach our own network. An allow-list of store
+ * hosts looked safer but broke whenever a feed introduced a new image host
+ * (gamerpower, Apple's mzstatic…), so the rule is inverted: any public https
+ * origin is fine, address literals and local names are not.
+ */
+function imgAllowed(raw: string): URL | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:") return null;
+  const host = url.hostname.toLowerCase();
+  if (!host) return null;
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":") || host.startsWith("[")) {
+    return null;
+  }
+  if (/(?:^|\.)(?:localhost|local|internal|intranet|lan|home)$/.test(host)) return null;
+  return url;
+}
+const IMG_MAX_BYTES = 12 * 1024 * 1024;
+const IMG_TIMEOUT_MS = 30_000;
+/** Same URL requested by many tiles at once must not fan out into N fetches. */
+const imgInflight = new Map<string, Promise<Buffer | null>>();
+/**
+ * One library screen can hold hundreds of <img> tags, so the upstream fetch
+ * itself needs a ceiling too: without it a cold cache opens one socket per
+ * tile, the store CDN throttles us and every request dies at the timeout
+ * instead of queueing. Six is enough to saturate the link without tripping
+ * Steam's edge limiter.
+ */
+const IMG_PARALLEL = 6;
+let imgActive = 0;
+const imgWaiters: (() => void)[] = [];
+
+async function withImgSlot<T>(fn: () => Promise<T | null>): Promise<T | null> {
+  if (imgActive >= IMG_PARALLEL) {
+    const admitted = await new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), 20_000);
+      imgWaiters.push(() => {
+        clearTimeout(timer);
+        resolve(true);
+      });
+    });
+    if (!admitted) return null;
+  }
+  imgActive++;
+  try {
+    return await fn();
+  } finally {
+    imgActive--;
+    imgWaiters.shift()?.();
+  }
+}
+
+async function fetchAndShrink(url: URL, width: number): Promise<Buffer | null> {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: {
+        // Some store CDNs 403 an empty UA; a normal one is also honest here.
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+        Accept: "image/avif,image/webp,image/*,*/*;q=0.8",
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(IMG_TIMEOUT_MS),
+    });
+  } catch {
+    return null;
+  }
+  if (!res.ok) return null;
+  const type = res.headers.get("content-type") ?? "";
+  if (!/^image\//i.test(type)) return null;
+  let buf: Buffer;
+  try {
+    buf = Buffer.from(await res.arrayBuffer());
+  } catch {
+    return null;
+  }
+  if (!buf.length || buf.length > IMG_MAX_BYTES) return null;
+  if (!width) return buf;
+  try {
+    return await sharp(buf)
+      .rotate()
+      .resize({ width, withoutEnlargement: true })
+      .webp({ quality: 76, effort: 4 })
+      .toBuffer();
+  } catch {
+    // Animated GIF / SVG / anything libvips dislikes: ship the original.
+    return buf;
+  }
+}
+
+async function serveCover(url: URL, width: number): Promise<Response> {
+  mkdirSync(IMG_DIR, { recursive: true });
+  const key = createHash("sha1").update(`${width}|${url.href}`).digest("hex");
+  const file = join(IMG_DIR, `${key}.bin`);
+  const headers = {
+    "Cache-Control": "public, max-age=2592000",
+    ...cors,
+  };
+  if (existsSync(file)) {
+    const buf = readFileSync(file);
+    return new Response(new Uint8Array(buf), {
+      headers: { "Content-Type": blobMime(buf), ...headers },
+    });
+  }
+  let job = imgInflight.get(key);
+  if (!job) {
+    job = withImgSlot(() => fetchAndShrink(url, width))
+      .then((buf) => {
+        if (buf) {
+          try {
+            writeFileSync(file, buf);
+          } catch {
+            /* cache write is best-effort */
+          }
+        }
+        return buf;
+      })
+      .finally(() => imgInflight.delete(key));
+    imgInflight.set(key, job);
+  }
+  const buf = await job;
+  if (!buf) {
+    // Our egress failed (rate limit, timeout, transient 5xx). Bounce the
+    // browser straight at the origin instead of showing a letter plate: on a
+    // network where the CDN *is* reachable this still yields artwork, and on
+    // one where it isn't the <img> simply errors as it would have anyway.
+    return new Response(null, { status: 302, headers: { Location: url.href, ...cors } });
+  }
+  return new Response(new Uint8Array(buf), {
+    headers: { "Content-Type": blobMime(buf), ...headers },
+  });
+}
+
 function serveStatic(pathname: string): Response {
   if (!WEB_DIR) return json({ ok: false, error: "web build not served here" }, 404);
   const rel = pathname === "/" ? "index.html" : decodeURIComponent(pathname).replace(/^\/+/, "");
@@ -221,6 +377,12 @@ async function route(req: Request): Promise<Response> {
       actions: Object.keys(registry).length,
       autoRefresh: process.env.FGAME_AUTO_REFRESH === "1",
     });
+  }
+  if (req.method === "GET" && url.pathname === "/img") {
+    const src = imgAllowed(url.searchParams.get("u") ?? "");
+    if (!src) return json({ ok: false, error: "unsupported image source" }, 400);
+    const w = Math.min(1600, Math.max(0, Number(url.searchParams.get("w") ?? 0) || 0));
+    return serveCover(src, w);
   }
   if (req.method === "GET" && url.pathname.startsWith("/blobs/")) {
     const p = blobPath(decodeURIComponent(url.pathname.slice("/blobs/".length)));

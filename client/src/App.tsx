@@ -15,7 +15,7 @@ type TouchEvent as ReactTouchEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { SafeAreaTopScrim, SafeAreaBottomScrim, oauthPublicBase, oauthSharecode, clearPersistedQueryCache, resolveMediaUrl } from "./sdk-shim";
+import { SafeAreaTopScrim, SafeAreaBottomScrim, oauthPublicBase, oauthSharecode, clearPersistedQueryCache, resolveMediaUrl, coverUrl } from "./sdk-shim";
 import { api, type ApiResponse } from "./api";
 import { isNativePlatform, openPlatformLoginNative, onPlatformAuthCode } from "./auth-bridge";
 import { isNativeClaimAvailable, openEpicClaimNative, onClaimResult, type ClaimOffer } from "./claim-bridge";
@@ -626,6 +626,7 @@ function SafeImg({
   loading,
   decoding,
   fallbacks,
+  imgWidth,
 }: {
   src: string | null | undefined;
   alt: string;
@@ -639,9 +640,13 @@ function SafeImg({
   // Steam's portrait → header → capsule artwork before falling back to the
   // letter plate, so a game whose stored cover is missing still shows art.
   fallbacks?: (string | null | undefined)[];
+  // Rendered width in CSS px; the proxy downscales to this so a phone never
+  // downloads a 1200px store asset to paint a 110px tile.
+  imgWidth?: number;
 }) {
   const [dead, setDead] = useState<string[]>([]);
-  const candidates = [src, ...(fallbacks ?? [])].filter(
+  const proxied = (u: string | null | undefined, w?: number) => coverUrl(u, w ?? imgWidth);
+  const candidates = [proxied(src), ...(fallbacks ?? []).map((u) => proxied(u))].filter(
     (u): u is string => typeof u === "string" && u.length > 0 && !dead.includes(u),
   );
   const usable = candidates[0];
@@ -677,7 +682,7 @@ function CoverTile({ deal, size }: { deal: Deal; size: number }) {
         style={{ width: size, height: size, background: "var(--logo-plate)" }}
       >
         <img
-          src={deal.logoUrl}
+          src={coverUrl(deal.logoUrl, size * 2) ?? ""}
           alt=""
           loading="lazy"
           decoding="async"
@@ -5570,7 +5575,7 @@ function CloudCard({ deal, now, onOpen }: { deal: Deal; now: number; onOpen: (de
           </div>
         ) : showImg ? (
           <img
-            src={deal.imageUrl ?? ""}
+            src={coverUrl(deal.imageUrl, 720) ?? ""}
             alt=""
             loading="lazy"
             onError={() => setImgFailed(true)}
@@ -7051,7 +7056,9 @@ function steamCoverFallbacks(entry: LibraryEntry): string[] {
 function libGroupCovers(entries: LibraryEntry[], slots = 4): string[] {
   const picked: string[] = [];
   for (const e of entries) {
-    const src = e.imageUrl || steamCoverFallbacks(e)[0];
+    // Proxy hop too: the group wall is the first thing painted on the library
+    // tab, so it must not depend on a store CDN the phone may not reach.
+    const src = coverUrl(e.imageUrl || steamCoverFallbacks(e)[0], 360);
     if (src && !picked.includes(src)) picked.push(src);
     if (picked.length >= slots) break;
   }
