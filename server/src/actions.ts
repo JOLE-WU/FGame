@@ -2920,9 +2920,10 @@ async function snapshotAppPrices(ctx: Ctx): Promise<{ tracked: number }> {
   return { tracked };
 }
 
-// ---------- iOS App Store 限时免费 (AppRaven 源 + iTunes Lookup 国区核验) ----------
-// Source: AppRaven's public GraphQL (the same API its own web app calls,
-// https://appraven.net/appraven/graphql). Its appsOnSale feed is a live
+// ---------- iOS App Store 限时免费 (AppRaven + iOS中文站 双源 + Apple 官方多区核验) ----------
+// Discovery sources (candidates only — never trusted for the free verdict):
+//  1) AppRaven's public GraphQL (the same API its own web app calls,
+//   https://appraven.net/appraven/graphql). Its appsOnSale feed is a live
 // price-change stream; a "gone free" candidate is an app whose CURRENT
 // priceTier is 0 and whose last activity is a DROP from a paid tier to 0.
 // AppRaven priceTier is an index into Apple's US price-point matrix — the
@@ -2938,18 +2939,27 @@ async function snapshotAppPrices(ctx: Ctx): Promise<{ tracked: number }> {
 // A candidate that is paid again in CN, absent from the CN store, or
 // missing from Lookup is dropped; the same re-verification runs on
 // every sync, and expireMissing takes down rows that no longer verify.
+//  2) iOS中文站 (zw.applecompare.com) — daily 苹果限免 RSS; trackId + 原价 +
+//     pubDate are read from the feed, then run through the SAME multi-region
+//     Apple Lookup gate below. The two feeds are merged by trackId (AppRaven
+//     preferred for price) so coverage is wider without double-listing.
 // AppAdvice / iOSnoops were probed first and are unreachable from this
 // egress (connection fails); AppSliced now redirects to AppRaven.
 const APPLE_US_PRICE_POINTS: number[] = [
   0,0.29,0.39,0.49,0.59,0.69,0.79,0.89,0.9,0.95,0.99,1,1.09,1.19,1.29,1.39,1.49,1.59,1.69,1.79,1.89,1.9,1.95,1.99,2,2.09,2.19,2.29,2.39,2.49,2.59,2.69,2.79,2.89,2.9,2.95,2.99,3,3.09,3.19,3.29,3.39,3.49,3.59,3.69,3.79,3.89,3.9,3.95,3.99,4,4.09,4.19,4.29,4.39,4.49,4.59,4.69,4.79,4.89,4.9,4.95,4.99,5,5.09,5.19,5.29,5.39,5.49,5.59,5.69,5.79,5.89,5.9,5.95,5.99,6,6.09,6.19,6.29,6.39,6.49,6.59,6.69,6.79,6.89,6.9,6.95,6.99,7,7.09,7.19,7.29,7.39,7.49,7.59,7.69,7.79,7.89,7.9,7.95,7.99,8,8.09,8.19,8.29,8.39,8.49,8.59,8.69,8.79,8.89,8.9,8.95,8.99,9,9.09,9.19,9.29,9.39,9.49,9.59,9.69,9.79,9.89,9.9,9.95,9.99,10,10.49,10.9,10.95,10.99,11,11.49,11.9,11.95,11.99,12,12.49,12.9,12.95,12.99,13,13.49,13.9,13.95,13.99,14,14.49,14.9,14.95,14.99,15,15.49,15.9,15.95,15.99,16,16.49,16.9,16.95,16.99,17,17.49,17.9,17.95,17.99,18,18.49,18.9,18.95,18.99,19,19.49,19.9,19.95,19.99,20,20.49,20.9,20.95,20.99,21,21.49,21.9,21.95,21.99,22,22.49,22.9,22.95,22.99,23,23.49,23.9,23.95,23.99,24,24.49,24.9,24.95,24.99,25,25.49,25.9,25.95,25.99,26,26.49,26.9,26.95,26.99,27,27.49,27.9,27.95,27.99,28,28.49,28.9,28.95,28.99,29,29.49,29.9,29.95,29.99,30,30.49,30.9,30.95,30.99,31,31.49,31.9,31.95,31.99,32,32.49,32.9,32.95,32.99,33,33.49,33.9,33.95,33.99,34,34.49,34.9,34.95,34.99,35,35.49,35.9,35.95,35.99,36,36.49,36.9,36.95,36.99,37,37.49,37.9,37.95,37.99,38,38.49,38.9,38.95,38.99,39,39.49,39.9,39.95,39.99,40,40.49,40.9,40.95,40.99,41,41.49,41.9,41.95,41.99,42,42.49,42.9,42.95,42.99,43,43.49,43.9,43.95,43.99,44,44.49,44.9,44.95,44.99,45,45.49,45.9,45.95,45.99,46,46.49,46.9,46.95,46.99,47,47.49,47.9,47.95,47.99,48,48.49,48.9,48.95,48.99,49,49.49,49.9,49.95,49.99,50,50.9,50.99,51,51.9,51.99,52,52.9,52.99,53,53.9,53.99,54,54.9,54.99,55,55.9,55.99,56,56.9,56.99,57,57.9,57.99,58,58.9,58.99,59,59.9,59.99,60,60.9,60.99,61,61.9,61.99,62,62.9,62.99,63,63.9,63.99,64,64.9,64.99,65,65.9,65.99,66,66.9,66.99,67,67.9,67.99,68,68.9,68.99,69,69.9,69.99,70,70.9,70.99,71,71.9,71.99,72,72.9,72.99,73,73.9,73.99,74,74.9,74.99,75,75.9,75.99,76,76.9,76.99,77,77.9,77.99,78,78.9,78.99,79,79.9,79.99,80,80.9,80.99,81,81.9,81.99,82,82.9,82.99,83,83.9,83.99,84,84.9,84.99,85,85.9,85.99,86,86.9,86.99,87,87.9,87.99,88,88.9,88.99,89,89.9,89.99,90,90.9,90.99,91,91.9,91.99,92,92.9,92.99,93,93.9,93.99,94,94.9,94.99,95,95.9,95.99,96,96.9,96.99,97,97.9,97.99,98,98.9,98.99,99,99.9,99.99,100,100.99,101.99,102.99,103.99,104.99,105.99,106.99,107.99,108.99,109,109.99,110.99,111.99,112.99,113.99,114.99,115.99,116.99,117.99,118.99,119,119.99,120.99,121.99,122.99,123.99,124.99,125.99,126.99,127.99,128.99,129,129.99,130.99,131.99,132.99,133.99,134.99,135.99,136.99,137.99,138.99,139,139.99,140.99,141.99,142.99,143.99,144.99,145.99,146.99,147.99,148.99,149,149.99,150,150.99,151.99,152.99,153.99,154.99,155.99,156.99,157.99,158.99,159,159.99,160.99,161.99,162.99,163.99,164.99,165.99,166.99,167.99,168.99,169,169.99,170.99,171.99,172.99,173.99,174.99,175.99,176.99,177.99,178.99,179,179.99,180.99,181.99,182.99,183.99,184.99,185.99,186.99,187.99,188.99,189,189.99,190,190.99,191.99,192.99,193.99,194.99,195.99,196.99,197.99,198.99,199,199.99,200,204.99,209,209.99,214.99,219,219.99,224.99,229,229.99,234.99,239,239.99,244.99,249,249.99,250,254.99,259,259.99,264.99,269,269.99,274.99,279,279.99,284.99,289,289.99,290,294.99,299,299.99,300,304.99,309,309.99,314.99,319,319.99,324.99,329,329.99,334.99,339,339.99,344.99,349,349.99,350,354.99,359,359.99,364.99,369,369.99,374.99,379,379.99,384.99,389,389.99,390,394.99,399,399.99,400,449.99,499.99,599.99,699.99,799.99,899.99,999.99,
 ];
 
+type IosFreeOrigin = "appraven" | "applecompare" | "both";
+
 type IosFreeCandidate = {
   trackId: number;
   /** Source-stated original (pre-drop) US price in cents, from the tier
-   *  the app dropped from; null when the tier is outside the matrix. */
+   *  the app dropped from (AppRaven) or the "原价 $X.XX" text (applecompare);
+   *  null when the source did not state a usable price. */
   wasCents: number | null;
   droppedAt: Date | null;
+  /** Which discovery feed(s) surfaced this app; reflected in deal.source. */
+  origin?: IosFreeOrigin;
 };
 
 async function fetchAppRavenFreeCandidates(): Promise<IosFreeCandidate[]> {
@@ -2992,6 +3002,98 @@ async function fetchAppRavenFreeCandidates(): Promise<IosFreeCandidate[]> {
   return [...byId.values()];
 }
 
+// ---------- 补充发现源：iOS中文站（zw.applecompare.com）苹果限免 RSS ----------
+// 站方每日汇总 App Store 正在本体限免的 App，并声称「价格经 Apple 官方接口
+// 实时校验」。RSS: https://zw.applecompare.com/free/rss.xml
+// 每个 item 形如：
+//   <title>应用名 — 限时免费（原价 $7.99）</title>
+//   <link>https://apps.apple.com/cn/app/id6738534883</link>
+//   <pubDate>Sat, 12 Dec 2026 00:00:00 GMT</pubDate>
+// 与 AppRaven 一样，这里只把它当「候选发现源」：trackId、原价、发现时间。
+// 真正的免费结论仍由 syncIosFreeApps 用 Apple 官方 iTunes Lookup 在五个区
+// 逐区核验 price === 0，第三方价格绝不当成免费依据。
+const APPLE_COMPARE_RSS = "https://zw.applecompare.com/free/rss.xml";
+const APPLE_COMPARE_UA = "Mozilla/5.0 (compatible; BaiPiaoKongJian/1.0)";
+
+async function fetchAppleCompareCandidates(): Promise<IosFreeCandidate[]> {
+  let res: Response;
+  try {
+    res = await fetch(APPLE_COMPARE_RSS, {
+      headers: { "User-Agent": APPLE_COMPARE_UA },
+      signal: AbortSignal.timeout(25_000),
+    });
+  } catch {
+    return [];
+  }
+  if (!res.ok) return [];
+  let xml: string;
+  try {
+    xml = await res.text();
+  } catch {
+    return [];
+  }
+  const byId = new Map<number, IosFreeCandidate>();
+  // 按 <item> 切块，逐块取标题 / 链接 / 日期，避免使用额外 XML 依赖。
+  const blocks = xml.split(/<item[\s>]/i).slice(1);
+  for (const block of blocks) {
+    const linkM = block.match(/<link[^>]*>([\s\S]*?)<\/link>/i);
+    const idM = linkM?.[1]?.match(/\/id(\d+)/);
+    if (!idM) continue;
+    const trackId = Number(idM[1]);
+    if (!Number.isSafeInteger(trackId) || trackId <= 0 || byId.has(trackId)) continue;
+
+    const titleM = block.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    // 「原价 $7.99」→ 799 cents；无标价的条目仍可入库，仅原价留空。
+    const priceM = titleM?.[1]?.match(/原价\s*\$\s*([\d.]+)/);
+    const usd = priceM ? Number(priceM[1]) : NaN;
+    const wasCents = Number.isFinite(usd) && usd > 0 ? Math.round(usd * 100) : null;
+
+    const pubM = block.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i);
+    const d = pubM ? new Date(pubM[1]!.trim()) : null;
+    byId.set(trackId, {
+      trackId,
+      wasCents,
+      droppedAt: d && !Number.isNaN(d.getTime()) ? d : null,
+    });
+  }
+  return [...byId.values()];
+}
+
+/** AppRaven + iOS中文站 两源合并：按 trackId 去重，AppRaven 优先（它的原价
+ *  基于美区价格档位，更可靠）；仅当 AppRaven 缺失某条目时采用 applecompare 的
+ *  原价。任一源异常返回 []，由调用方按「源故障」处理，不连累另一源。 */
+async function fetchIosFreeCandidates(): Promise<IosFreeCandidate[]> {
+  const [fromRaven, fromCompare] = await Promise.all([
+    fetchAppRavenFreeCandidates().catch(() => [] as IosFreeCandidate[]),
+    fetchAppleCompareCandidates().catch(() => [] as IosFreeCandidate[]),
+  ]);
+  const merged = new Map<number, IosFreeCandidate>();
+  for (const c of fromRaven) merged.set(c.trackId, { ...c, origin: "appraven" });
+  for (const c of fromCompare) {
+    const prev = merged.get(c.trackId);
+    if (prev) {
+      // 两源都有：保留 AppRaven 的原价；缺失时用 applecompare 补上；标记来源。
+      if (prev.wasCents == null && c.wasCents != null) prev.wasCents = c.wasCents;
+      prev.origin = "both";
+    } else {
+      merged.set(c.trackId, { ...c, origin: "applecompare" });
+    }
+  }
+  // syncIosFreeApps 只保留前 50 个核验通过的条目。AppRaven 的活动流有上百条，
+  // 若按合并顺序迭代，applecompare 独有的精选永远排在其后、进不了前 50。
+  // 把 applecompare 独有条目提到最前，确保这个新增源的精选真正能上 shelf。
+  const all = [...merged.values()];
+  const exclusive = all.filter((c) => c.origin === "applecompare");
+  const rest = all.filter((c) => c.origin !== "applecompare");
+  return [...exclusive, ...rest];
+}
+
+function iosFreeSourceLabel(origin: IosFreeCandidate["origin"]): string {
+  if (origin === "both") return "AppRaven + iOS中文站（zw.applecompare.com）";
+  if (origin === "applecompare") return "iOS中文站（zw.applecompare.com）";
+  return "AppRaven";
+}
+
 // App Store 区服：iOS 限免按区推荐。每条候选都用 Apple 官方 iTunes
 // Lookup 在对应国家分别核验「当前价格 === 0」，只把真正在该区免费的
 // 区服写进 deals.regions；绝不用猜测或跨区推断。
@@ -3023,7 +3125,7 @@ function iosFreeInstructions(codes: string[]): string {
   return (
     `已在 Apple 官方核验为免费的区服：${labels}。\n` +
     `切换到对应区服的 App Store 账号，打开应用页确认价格显示「免费」后点「获取」即永久入库。\n` +
-    `限时免费，恢复收费即下架；原价为 AppRaven 标注的美区价，现价已逐区用 App Store 官方接口核验。`
+    `限时免费，恢复收费即下架；原价为数据源标注的美区价，现价已逐区用 App Store 官方接口核验。`
   );
 }
 
@@ -3073,7 +3175,7 @@ async function itunesLookupByRegion(ids: number[], country: string): Promise<Ios
 async function syncIosFreeApps(ctx: Ctx): Promise<{ listed: number; checked: number } | null> {
   let candidates: IosFreeCandidate[];
   try {
-    candidates = await fetchAppRavenFreeCandidates();
+    candidates = await fetchIosFreeCandidates();
   } catch {
     return null;
   }
@@ -3127,7 +3229,7 @@ async function syncIosFreeApps(ctx: Ctx): Promise<{ listed: number; checked: num
       instructionsZh: iosFreeInstructions(codes),
       tags: "ios",
       platform: "iOS · App Store",
-      source: `AppRaven（App Store 多区核验：${labels}）`,
+      source: `${iosFreeSourceLabel(c.origin)}（App Store 多区核验：${labels}）`,
       worthCents: c.wasCents,
       imageUrl: info.artworkUrl512 ?? null,
       gallery: info.screenshotUrls.length > 0 ? JSON.stringify(info.screenshotUrls.slice(0, 10)) : null,
@@ -6264,8 +6366,9 @@ export const Actions = {
       } catch {
         // best effort
       }
-      // iOS App Store 限时免费: AppRaven candidates, each re-verified
-      // against the official CN Lookup (price === 0) before listing;
+      // iOS App Store 限时免费: candidates from AppRaven + iOS中文站
+      // (zw.applecompare.com), merged & de-duplicated, each re-verified
+      // against the official multi-region Lookup (price === 0) before listing;
       // rows that stop verifying are expired by the same pass. A source
       // failure (null) keeps the previous rows and is reported honestly.
       let iosFreeCount = 0;
@@ -6274,7 +6377,7 @@ export const Actions = {
         if (ios) {
           iosFreeCount = ios.listed;
         } else {
-          errors.push("iOS 限免同步失败：AppRaven 源本次未取到数据，已保留上次的限免条目");
+          errors.push("iOS 限免同步失败：AppRaven 与 iOS中文站两个源本次均未取到数据，已保留上次的限免条目");
         }
       } catch (e) {
         errors.push(`iOS 限免同步失败：${e instanceof Error ? e.message : String(e)}`);
@@ -6618,7 +6721,7 @@ export const Actions = {
   }),
 
   refreshIosFreeApps: defineAction({
-    description: "Syncs the iOS App Store limited-time-free list on its own: pulls current paid→free drops from AppRaven, verifies each against Apple's official iTunes Lookup (country=cn, current price must be 0), lists the verified ones with official Lookup name/icon/description/screenshots, and expires rows that no longer verify. When the source fetch fails, previous rows are kept and ok=false is returned.",
+    description: "Syncs the iOS App Store limited-time-free list on its own: merges current paid→free drops from AppRaven and iOS中文站 (zw.applecompare.com RSS) with de-duplication, verifies each against Apple's official multi-region iTunes Lookup (current price must be 0), lists the verified ones with official Lookup name/icon/description/screenshots, and expires rows that no longer verify. When both source fetches fail, previous rows are kept and ok=false is returned.",
     request: z.object({}),
     response: z.object({ ok: z.boolean(), listed: z.number(), checked: z.number() }),
     async handler(ctx) {
