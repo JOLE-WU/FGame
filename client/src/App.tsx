@@ -5286,7 +5286,26 @@ function GamesPage({
   onNeedLogin: () => void;
   onOpenBatchClaim: (items: Deal[]) => void;
 }) {
+  const qc = useQueryClient();
   const [plat, setPlat] = useState<string>("all");
+  // Prime 会员游戏阵容每月更新，且 Amazon 只在其博客公布、没有官方 API。
+  // 打开游戏页时静默拉取一次服务端已接入的实时镜像（FreeToKeep），成功后
+  // 让 deals 失效重取。6 小时节流 + 单挂载只跑一次，避免每次切 tab 都请求。
+  const primeSyncDone = useRef(false);
+  useEffect(() => {
+    if (primeSyncDone.current) return;
+    primeSyncDone.current = true;
+    const KEY = "fgame-prime-sync-at";
+    const last = Number(localStorage.getItem(KEY) ?? 0);
+    if (Date.now() - last < 6 * 60 * 60 * 1000) return;
+    api.refreshPrimeLineup({})
+      .then((r) => {
+        localStorage.setItem(KEY, String(Date.now()));
+        if (r.count > 0) void qc.invalidateQueries({ queryKey: ["deals"] });
+      })
+      .catch(() => { /* offline / mirror down: keep cached lineup */ });
+  }, [qc]);
+
   // 与首页同一套筛选开关（共享状态），另加一个只在本页生效的「未领取」。
   const [unclaimedOnly, setUnclaimedOnly] = useState(false);
   const gameDeals = useMemo(() => deals.filter((d) => d.tags.includes("game") || d.tags.includes("dlc")), [deals]);

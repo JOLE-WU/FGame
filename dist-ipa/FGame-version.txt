@@ -1,4 +1,4 @@
-FGame v1.0.47 (build 46)
-commit: 98fdceffde9f94299090e9125d4daf4741c82de8
+FGame v1.0.48 (build 47)
+commit: 4a006d469cc3ceaa269c505d45cbfceb947a0173
 branch: main
-built: 2026-12-09T05:07:28Z
+built: 2026-12-12T10:59:39Z

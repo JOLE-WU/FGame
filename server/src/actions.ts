@@ -1,7 +1,7 @@
 import { defineAction, z, type ActionsModule, type Ctx } from "./sdk-shim";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { and, asc, desc, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, like, ne } from "drizzle-orm";
 import * as schema from "./schema";
 import { REGION_ALIAS_GROUPS, type RegionAliasGroup } from "./data/regionAlias";
 import { REGION_NAME_SELLERS, REGION_NAME_TABLE, type RegionNameRow } from "./data/regionNames";
@@ -1684,14 +1684,238 @@ const PRIME_GAMES: UpsertDeal[] = [
   },
 ];
 
+
+/* ------------------------------------------------------------------ *
+ * Live Prime Gaming lineup (FreeToKeep mirror)
+ * ------------------------------------------------------------------ *
+ * Amazon publishes each month's Prime Gaming PC giveaways in a blog post —
+ * there is no official machine-readable feed, which is why this list used
+ * to be hand-curated and went stale. FreeToKeep mirrors the live claimable
+ * lineup as JSON, and each game page carries JSON-LD with the *official*
+ * luna.amazon.com claim deep link and the claim deadline. Syncing that feed
+ * makes new monthly games appear automatically instead of waiting for a
+ * manual code drop.
+ *
+ * Identity is deliberately derived from the existing curated rows: a
+ * normalised-title match reuses the `prime-YYYYMM-slug` id so a user's
+ * claimed / saved marks (keyed by deal id) and Chinese translation survive
+ * the switch. Only genuinely new games get a fresh `prime-live-*` id.
+ */
+const PRIME_FEED_URL = "https://freetokeep.gg/api/v1/offers?store=prime";
+const PRIME_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+
+/** Strip punctuation / accents so "Werewolf: The Apocalypse – Earthblood"
+ *  and "Werewolf: The Apocalypse: Earthblood" normalise to the same key. */
+function primeTitleKey(title: string): string {
+  return title
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+type PrimeFeedItem = {
+  id?: string;
+  title?: string;
+  url?: string;
+  imageUrl?: string | null;
+  publishedAt?: string | null;
+  endsAt?: string | null;
+  originalPrice?: string | null;
+  tags?: string[];
+};
+
+/** Official claim URL + deadline + cover from a game page's JSON-LD offers. */
+async function primeClaimDetails(pageUrl: string): Promise<{ claimUrl: string | null; endAt: Date | null; imageUrl: string | null; description: string | null }> {
+  const none = { claimUrl: null, endAt: null, imageUrl: null, description: null };
+  try {
+    const res = await fetch(pageUrl, {
+      headers: { "User-Agent": PRIME_UA },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) return none;
+    const html = await res.text();
+    const m = html.match(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/i);
+    if (!m) return none;
+    const parsed = JSON.parse(m[1]!) as Record<string, unknown>;
+    const graph = Array.isArray(parsed["@graph"]) ? (parsed["@graph"] as Record<string, unknown>[]) : [parsed];
+    const game = graph.find((g) => g && g["@type"] === "VideoGame") ?? graph[0] ?? {};
+    const offer = (game.offers ?? {}) as Record<string, unknown>;
+    const rawClaim = typeof offer.url === "string" ? offer.url : "";
+    const claimUrl = /^https:\/\/luna\.amazon\.com\//.test(rawClaim) ? rawClaim : null;
+    let endAt: Date | null = null;
+    const until = typeof offer.priceValidUntil === "string" ? offer.priceValidUntil : null;
+    if (until) {
+      const d = new Date(until.length === 10 ? `${until}T23:59:59Z` : until);
+      if (!Number.isNaN(d.getTime())) endAt = d;
+    }
+    const imageUrl = typeof game.image === "string" && /^https:\/\//.test(game.image) ? game.image : null;
+    const description = typeof game.description === "string" ? game.description : null;
+    return { claimUrl, endAt, imageUrl, description };
+  } catch {
+    return none;
+  }
+}
+
+/** Redemption channel from the official claim slug + tags; drives the
+ *  one-click queue and the "我的" library grouping (see primeChannelOf). */
+function primeChannelFromClaim(claimUrl: string | null, tags: string[]): PrimeChannel {
+  const text = `${claimUrl ?? ""} ${tags.join(" ")}`.toLowerCase();
+  if (/gog/.test(text)) return "gog";
+  if (/legacy/.test(text)) return "legacy";
+  if (/aga|amazon games/.test(text)) return "amazon";
+  if (/epic/.test(text)) return "epic";
+  return "other";
+}
+
+const PRIME_PLATFORM_TEXT: Record<PrimeChannel, string> = {
+  epic: "Prime Gaming · Epic Games Store 兑换",
+  gog: "Prime Gaming · GOG 兑换码",
+  amazon: "Prime Gaming · Amazon Games App 入库",
+  legacy: "Prime Gaming · Legacy Games 兑换",
+  other: "Prime Gaming · 亚马逊官方领取页",
+};
+const PRIME_CHANNEL_ZH: Record<PrimeChannel, string> = {
+  epic: "Epic 商城",
+  gog: "GOG 兑换码",
+  amazon: "Amazon Games App",
+  legacy: "Legacy Games",
+  other: "Prime 领取页标注渠道",
+};
+
+/**
+ * Pull the live lineup and convert it to upsert rows.
+ * @param known normalised-title -> existing externalId, so claimed marks and
+ *        translations stay attached to the same deal row.
+ * Returns [] on any upstream failure so refreshDeals keeps the curated list.
+ */
+async function fetchPrimeLineup(known: Map<string, string>): Promise<UpsertDeal[]> {
+  let res: Response;
+  try {
+    res = await fetch(PRIME_FEED_URL, {
+      headers: { "User-Agent": PRIME_UA },
+      signal: AbortSignal.timeout(25_000),
+    });
+  } catch {
+    return [];
+  }
+  if (!res.ok) return [];
+  let payload: unknown;
+  try {
+    payload = await res.json();
+  } catch {
+    return [];
+  }
+  const rawItems = (payload as { items?: unknown })?.items;
+  if (!Array.isArray(rawItems)) return [];
+  const items = rawItems.filter((x): x is PrimeFeedItem => !!x && typeof x === "object" && typeof (x as PrimeFeedItem).title === "string");
+  if (items.length === 0) return [];
+
+  // Detail pages are independent; small concurrency keeps the mirror polite.
+  const details: ReturnType<typeof primeClaimDetails>[] = new Array(items.length);
+  let cursor = 0;
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      while (cursor < items.length) {
+        const i = cursor++;
+        details[i] = items[i]!.url ? primeClaimDetails(items[i]!.url!) : Promise.resolve({ claimUrl: null, endAt: null, imageUrl: null, description: null });
+        await details[i];
+      }
+    }),
+  );
+
+  const out: UpsertDeal[] = [];
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i]!;
+    const detail = (await details[i]) ?? { claimUrl: null, endAt: null, imageUrl: null, description: null };
+    const title = it.title!.trim();
+    const key = primeTitleKey(title);
+    const externalId = known.get(key) ?? `prime-live-${key.replace(/ +/g, "-") || "game"}`;
+    const channel = primeChannelFromClaim(detail.claimUrl, it.tags ?? []);
+    const priceMatch = (it.originalPrice ?? "").match(/(\d+(?:[.,]\d+)?)/);
+    const worthCents = priceMatch ? Math.round(Number(priceMatch[1]!.replace(",", ".")) * 100) : null;
+    const publishedAt = it.publishedAt ? new Date(it.publishedAt) : null;
+    const endAt = detail.endAt ?? (it.endsAt ? new Date(it.endsAt) : null);
+    const status: "active" | "upcoming" =
+      publishedAt && publishedAt.getTime() > Date.now() ? "upcoming" : "active";
+    const description = detail.description
+      ? `${detail.description}\n\nPrime 会员游戏，领取后永久保留。通过${PRIME_CHANNEL_ZH[channel]}兑换入库，取消 Prime 订阅不影响已领取的游戏。`
+      : "亚马逊 Prime 会员游戏，领取后永久保留。通过官方领取页按提示兑换入库。";
+    out.push({
+      externalId,
+      title,
+      description,
+      tags: "game",
+      platform: PRIME_PLATFORM_TEXT[channel],
+      source: "Prime Gaming · 亚马逊官方阵容（FreeToKeep 实时同步）",
+      worthCents,
+      imageUrl: detail.imageUrl ?? it.imageUrl ?? null,
+      claimUrl: detail.claimUrl ?? PRIME_CLAIM_URL,
+      instructions: primeInstructions(PRIME_CHANNEL_ZH[channel]),
+      publishedAt: publishedAt && !Number.isNaN(publishedAt.getTime()) ? publishedAt : null,
+      endAt: endAt && !Number.isNaN(endAt.getTime()) ? endAt : null,
+      status,
+      usersCount: null,
+    });
+  }
+  return out;
+}
+
 /** Daily Prime lineup check: drop stored prime-* rows that left the verified
  *  lineup, and any whose claim deadline has passed. New-month lineups cannot
  *  be auto-discovered (Amazon announces them in blog posts; there is no
  *  official machine-readable feed), so rotation-in happens by updating
  *  PRIME_GAMES; rotation-out and deadline expiry are fully automatic here. */
-async function expirePrimeLineup(ctx: Ctx): Promise<void> {
+/** Re-upsert curated Prime rows, overlay the live FreeToKeep mirror, then
+ *  auto-expire past-deadline / vanished games. Shared by refreshDeals and the
+ *  lightweight refreshPrimeLineup action. Returns the live game count. */
+async function syncPrimeLineup(ctx: Ctx): Promise<number> {
+  const nowMs = Date.now();
+  await upsertDeals(
+    ctx,
+    PRIME_GAMES.map((c) => ({
+      ...c,
+      claimUrl: PRIME_CLAIM_URLS[c.externalId] ?? c.claimUrl,
+      status: (c.publishedAt && c.publishedAt.getTime() > nowMs ? "upcoming" : "active") as "active" | "upcoming",
+      titleZh: c.titleZh ?? (needsTranslation(c.title) ? null : c.title),
+      descriptionZh: c.descriptionZh ?? (needsTranslation(c.description) ? null : c.description || null),
+      instructionsZh: c.instructionsZh ?? c.instructions ?? null,
+    })),
+  );
+  let livePrimeIds: Set<string> | undefined;
+  let liveCount = 0;
+  try {
+    const primeDb = ctx.db<typeof schema>();
+    const primeRows = await primeDb
+      .select({ id: schema.deals.id, externalId: schema.deals.externalId, title: schema.deals.title })
+      .from(schema.deals)
+      .where(like(schema.deals.externalId, "prime-%"));
+    const known = new Map<string, string>();
+    for (const r of primeRows) known.set(primeTitleKey(r.title), r.externalId);
+    const live = await fetchPrimeLineup(known);
+    if (live.length > 0) {
+      // upsertDeals keeps a stored translation when the live row has none.
+      await upsertDeals(ctx, live);
+      // Only live rows need protecting from expire; curated ids are already
+      // kept by expirePrimeLineup. Pinning every prime row would keep games
+      // that vanished from both feeds forever.
+      livePrimeIds = new Set(live.map((l) => l.externalId));
+      liveCount = live.length;
+      console.log(`[fgame] prime live lineup synced: ${live.length} games`);
+    }
+  } catch (e) {
+    // Live mirror unavailable: the curated list above still stands.
+    console.warn("prime live lineup sync failed", e);
+  }
+  await expirePrimeLineup(ctx, livePrimeIds);
+  return liveCount;
+}
+
+async function expirePrimeLineup(ctx: Ctx, liveIds?: Set<string>): Promise<void> {
   const db = ctx.db<typeof schema>();
-  const keep = new Set(PRIME_GAMES.map((g) => g.externalId));
+  const keep = new Set([...PRIME_GAMES.map((g) => g.externalId), ...(liveIds ?? [])]);
   const now = Date.now();
   const rows = await db
     .select({ id: schema.deals.id, externalId: schema.deals.externalId, endAt: schema.deals.endAt })
@@ -5855,6 +6079,23 @@ export const Actions = {
     },
   }),
 
+  /** Lightweight, idempotent Prime-only sync. The client calls this quietly
+   *  when the games tab opens (throttled), so newly announced monthly games
+   *  appear without waiting for the heavy full deals refresh or a server
+   *  restart. Row identity is title-matched, so claimed/saved marks survive. */
+  refreshPrimeLineup: defineAction({
+    description: "Syncs only the Prime Gaming monthly member games from the live FreeToKeep mirror: upserts newly announced games with their official claim links and deadlines, flips launched games to claimable, auto-expires past-deadline games. Fast enough to call from the app on launch.",
+    request: z.object({}),
+    response: z.object({
+      count: z.number(),
+      syncedAt: z.string(),
+    }),
+    async handler(ctx) {
+      const liveCount = await syncPrimeLineup(ctx);
+      return { count: liveCount, syncedAt: new Date().toISOString() };
+    },
+  }),
+
   refreshDeals: defineAction({
     description: "Re-fetches free deals from GamerPower and the Epic free-games feed, upserts them, expires vanished ones, ensures the curated cloud and AI token free-tier entries exist, and runs the Prime Gaming monthly member-games check (re-upserts the verified lineup, flips launched games to claimable, auto-expires games past their claim deadline). Epic rows (PC + the mobile storefront's own weekly freebies, fetched from the EGS platform-service discover feed) carry their real namespace/offerId, and their claim links are Epic purchase deep links assembled from those ids. It also syncs the iOS App Store limited-time-free list (AppRaven candidates, each verified free on Apple's official CN Lookup before listing; rows that stop verifying expire) and backfills brand logos for cloud/AI entries from their official domains.",
     request: z.object({}),
@@ -5998,26 +6239,12 @@ export const Actions = {
       } catch {
         // best effort
       }
-      // Prime Gaming monthly member games: re-upsert the verified lineup
-      // (status derived from the launch date so an announced game flips to
-      // claimable on its day), then auto-expire rows past their claim
-      // deadline or no longer in the lineup.
-      const nowMs = Date.now();
-      await upsertDeals(
-        ctx,
-        PRIME_GAMES.map((c) => ({
-          ...c,
-          claimUrl: PRIME_CLAIM_URLS[c.externalId] ?? c.claimUrl,
-          status: (c.publishedAt && c.publishedAt.getTime() > nowMs ? "upcoming" : "active") as "active" | "upcoming",
-          titleZh: c.titleZh ?? (needsTranslation(c.title) ? null : c.title),
-          descriptionZh: c.descriptionZh ?? (needsTranslation(c.description) ? null : c.description || null),
-          instructionsZh: c.instructionsZh ?? c.instructions ?? null,
-        })),
-      );
+      // Prime Gaming monthly member games (curated fallback + live mirror).
       try {
-        await expirePrimeLineup(ctx);
-      } catch {
-        // best effort
+        await syncPrimeLineup(ctx);
+      } catch (e) {
+        // best effort — the deals refresh must not fail because of Prime.
+        console.warn("prime lineup sync failed", e);
       }
       // Backfill any older rows still missing a Chinese translation.
       try {
