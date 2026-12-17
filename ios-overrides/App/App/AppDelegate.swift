@@ -631,6 +631,70 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
         }
         decisionHandler(.allow)
     }
+
+    /// Native-side fallback for the "Account id is missing" login gate.
+    ///
+    /// The injected page script reports `needlogin` by navigating to the
+    /// `fgame://claim-ev` custom scheme. Epic serves these errors as a plain
+    /// server-side page (HTTP 400) whose strict Content-Security-Policy can
+    /// swallow that custom-scheme navigation — so decidePolicy never sees it
+    /// and the user is left staring at the raw error screen (progress stuck at
+    /// "领取 1/1"). Here, once the page finishes loading, we read its body
+    /// text ourselves and drive the same login gate natively. This does not
+    /// rely on any page-side JS bridge and covers the 400 error page exactly.
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        // Do not fight an in-flight login flow or a finished queue.
+        guard !awaitingLogin, !finished, index < offers.count else { return }
+        webView.evaluateJavaScript(
+            "(document.body && document.body.innerText || '').toLowerCase()"
+        ) { [weak self] value, _ in
+            guard let self = self, !self.awaitingLogin, !self.finished,
+                  self.index < self.offers.count else { return }
+            let txt = (value as? String) ?? ""
+            // Epic's signed-out / stale-session checkout errors. Mirrors the
+            // page-script keyword set so native and JS agree on what counts
+            // as "needs the user to sign in".
+            let needLogin =
+                txt.contains("account id is missing") ||
+                txt.contains("account id is not") ||
+                txt.contains("发生意外错误")
+            if needLogin {
+                // Same retry cap as the JS needlogin branch: guide the user
+                // through sign-in at most twice for a given offer, then fall
+                // back to manual claim so a stale session cannot loop forever.
+                if self.loginRetryCount < 2 {
+                    self.enterLoginGate()
+                } else {
+                    self.failed.append(self.offers[self.index].title)
+                    self.index += 1
+                    self.checkoutFrame = nil
+                    self.cancelWatchdog()
+                    self.setProgress("登录后仍无法领取，请手动领取")
+                    self.loadCurrentOffer()
+                }
+                return
+            }
+            // Other Epic checkout failures that the page script maps to
+            // `error` — surface them as a manual-claim fallback rather than
+            // leaving the user on a dead page until the watchdog times out.
+            let otherError =
+                txt.contains("unknown error") ||
+                txt.contains("something went wrong") ||
+                txt.contains("an error occurred") ||
+                txt.contains("we couldn't") ||
+                txt.contains("未知错误") ||
+                txt.contains("出现错误") ||
+                txt.contains("出了点问题")
+            if otherError {
+                self.failed.append(self.offers[self.index].title)
+                self.index += 1
+                self.checkoutFrame = nil
+                self.cancelWatchdog()
+                self.setProgress("Epic 返回错误，请手动领取")
+                self.loadCurrentOffer()
+            }
+        }
+    }
 }
 
 // MARK: - Page base colour bridge

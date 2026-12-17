@@ -1702,8 +1702,82 @@ const PRIME_GAMES: UpsertDeal[] = [
  * the switch. Only genuinely new games get a fresh `prime-live-*` id.
  */
 const PRIME_FEED_URL = "https://freetokeep.gg/api/v1/offers?store=prime";
+// FreeToKeep's Prime page carries an "Announced / Coming Soon on Prime"
+// section — games Amazon has announced but that are not claimable yet.
+// Unlike the live offers API, these are embedded in the page's Next.js
+// flight payload as offer objects with id `prime_upcoming:*` and an exact
+// startsAt (UTC) at which each goes live. This is the only source we have
+// for genuinely not-yet-open Prime games and their claim-open time.
+const PRIME_UPCOMING_PAGE = "https://freetokeep.gg/prime";
 const PRIME_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+
+type PrimeUpcoming = {
+  title: string;
+  startsAt: Date;
+  endsAt: Date | null;
+  imageUrl: string | null;
+  claimUrl: string;
+  store: PrimeChannel;
+};
+
+/**
+ * Read the "Coming Soon on Prime" flight payload from freetokeep.gg/prime.
+ * offer objects look like:
+ *   "id":"prime_upcoming:unrailed" ... "title":"Unrailed!"
+ *   "startsAt":"2026-12-22T17:00:00.000Z" ... "redeemsOn":"Epic Games Store"
+ * The flight data is HTML-escaped JSON, so `\"` / `\u0026` are decoded first.
+ * Only FUTURE startsAt entries are kept — once a game goes live the live
+ * offers API takes over (see fetchPrimeLineup) and the upcoming row expires.
+ */
+async function fetchPrimeUpcoming(): Promise<PrimeUpcoming[]> {
+  let html: string;
+  try {
+    const res = await fetch(PRIME_UPCOMING_PAGE, {
+      headers: { "User-Agent": PRIME_UA },
+      signal: AbortSignal.timeout(25_000),
+    });
+    if (!res.ok) return [];
+    html = await res.text();
+  } catch {
+    return [];
+  }
+  // Decode the flight payload's escaped JSON delimiters.
+  const dec = html.replace(/\\"/g, '"').replace(/\\u0026/g, "&").replace(/\\\//g, "/");
+  const byKey = new Map<string, PrimeUpcoming>();
+  const idRe = /"id":"prime_upcoming:([^"]+)"/g;
+  let m: RegExpExecArray | null;
+  while ((m = idRe.exec(dec)) !== null) {
+    // Within the same offer object the fields follow the id in order:
+    // "id" → "title" → ... → "startsAt" → "redeemsOn".
+    const after = dec.slice(m.index, m.index + 1200);
+    const titleM = after.match(/"title":"([^"]+)"/);
+    const startM = after.match(/"startsAt":"([^"]+)"/);
+    if (!titleM || !startM) continue;
+    const startsAt = new Date(startM[1]!);
+    if (Number.isNaN(startsAt.getTime()) || startsAt.getTime() <= Date.now()) continue; // not yet open
+    const storeText = after.match(/"redeemsOn":"([^"]*)"/)?.[1] ?? "";
+    const imageUrl = after.match(/"imageUrl":"([^"]+)"/)?.[1] ?? null;
+    const store: PrimeChannel = /gog/i.test(storeText)
+      ? "gog"
+      : /legacy/i.test(storeText)
+        ? "legacy"
+        : /amazon/i.test(storeText)
+          ? "amazon"
+          : "epic"; // Prime PC giveaways default to Epic when unstated
+    const key = `${titleM[1]}|${startsAt.toISOString()}`;
+    if (byKey.has(key)) continue;
+    byKey.set(key, {
+      title: titleM[1]!.trim(),
+      startsAt,
+      endsAt: null,
+      imageUrl: imageUrl && /^https:\/\//.test(imageUrl) ? imageUrl : null,
+      claimUrl: PRIME_CLAIM_URL,
+      store,
+    });
+  }
+  return [...byKey.values()];
+}
 
 /** Strip punctuation / accents so "Werewolf: The Apocalypse – Earthblood"
  *  and "Werewolf: The Apocalypse: Earthblood" normalise to the same key. */
@@ -1909,20 +1983,67 @@ async function syncPrimeLineup(ctx: Ctx): Promise<number> {
     // Live mirror unavailable: the curated list above still stands.
     console.warn("prime live lineup sync failed", e);
   }
-  await expirePrimeLineup(ctx, livePrimeIds);
+  // Announced-but-not-yet-claimable games ("Coming Soon on Prime"). Stored
+  // with status=upcoming and publishedAt=startsAt so the client shows the
+  // exact claim-open time ("12月18日 01:00 开始") and sorts them last.
+  let upcomingIds: Set<string> | undefined;
+  try {
+    const upcoming = await fetchPrimeUpcoming();
+    if (upcoming.length > 0) {
+      const nowMs = Date.now();
+      const rows: UpsertDeal[] = upcoming.map((u) => {
+        const key = primeTitleKey(u.title);
+        const externalId = `prime-upcoming-${key.replace(/ +/g, "-") || "game"}`;
+        return {
+          externalId,
+          title: u.title,
+          description: `${PRIME_PLATFORM_TEXT[u.store]}兑换的 Prime 会员游戏，亚马逊已公布但尚未开放领取。公布开放时间为 ${u.startsAt.toISOString()}，到点在官方领取页即可领取，领取后永久保留；取消 Prime 订阅不影响已领取的游戏。`,
+          tags: "game",
+          platform: PRIME_PLATFORM_TEXT[u.store],
+          source: "Prime Gaming · 亚马逊官方公布（即将开放 · freetokeep.gg）",
+          worthCents: null,
+          imageUrl: u.imageUrl,
+          claimUrl: u.claimUrl,
+          instructions: `${primeInstructions(PRIME_CHANNEL_ZH[u.store])}\n该游戏尚未开放领取，请在公布时间到点后再来领取。`,
+          publishedAt: u.startsAt > new Date(nowMs) ? u.startsAt : null,
+          endAt: u.endsAt,
+          status: "upcoming",
+          usersCount: null,
+        };
+      });
+      await upsertDeals(ctx, rows);
+      upcomingIds = new Set(rows.map((r) => r.externalId));
+      console.log(`[fgame] prime upcoming synced: ${rows.length} games`);
+    }
+  } catch (e) {
+    console.warn("prime upcoming sync failed", e);
+  }
+  await expirePrimeLineup(ctx, livePrimeIds, upcomingIds);
   return liveCount;
 }
 
-async function expirePrimeLineup(ctx: Ctx, liveIds?: Set<string>): Promise<void> {
+async function expirePrimeLineup(ctx: Ctx, liveIds?: Set<string>, upcomingIds?: Set<string>): Promise<void> {
   const db = ctx.db<typeof schema>();
-  const keep = new Set([...PRIME_GAMES.map((g) => g.externalId), ...(liveIds ?? [])]);
+  const keep = new Set([...PRIME_GAMES.map((g) => g.externalId), ...(liveIds ?? []), ...(upcomingIds ?? [])]);
   const now = Date.now();
   const rows = await db
-    .select({ id: schema.deals.id, externalId: schema.deals.externalId, endAt: schema.deals.endAt })
+    .select({ id: schema.deals.id, externalId: schema.deals.externalId, endAt: schema.deals.endAt, status: schema.deals.status, publishedAt: schema.deals.publishedAt })
     .from(schema.deals)
     .where(inArray(schema.deals.status, ["active", "upcoming"]));
   for (const row of rows) {
     if (!row.externalId.startsWith("prime-")) continue;
+    // An upcoming row whose claim-open time has passed is either now in the
+    // live offers feed (a different prime-* id) or genuinely withdrawn —
+    // either way its "即将开放" card must stop showing. The live row, if any,
+    // is kept by liveIds. So expire upcoming rows no longer announced, or
+    // whose start time has arrived.
+    if (row.externalId.startsWith("prime-upcoming-")) {
+      const started = row.publishedAt && row.publishedAt.getTime() <= now;
+      if (!upcomingIds?.has(row.externalId) || started) {
+        await db.update(schema.deals).set({ status: "expired" }).where(eq(schema.deals.id, row.id));
+      }
+      continue;
+    }
     if (!keep.has(row.externalId) || (row.endAt && row.endAt.getTime() < now)) {
       await db.update(schema.deals).set({ status: "expired" }).where(eq(schema.deals.id, row.id));
     }
@@ -6186,7 +6307,7 @@ export const Actions = {
    *  appear without waiting for the heavy full deals refresh or a server
    *  restart. Row identity is title-matched, so claimed/saved marks survive. */
   refreshPrimeLineup: defineAction({
-    description: "Syncs only the Prime Gaming monthly member games from the live FreeToKeep mirror: upserts newly announced games with their official claim links and deadlines, flips launched games to claimable, auto-expires past-deadline games. Fast enough to call from the app on launch.",
+    description: "Syncs only the Prime Gaming monthly member games: upserts currently-claimable games from the live FreeToKeep mirror (official claim links + deadlines) and announced-but-not-yet-open games from FreeToKeep's Prime 'Coming Soon' section with their exact claim-open time (shown as upcoming in the app), flips launched games to claimable, auto-expires past-deadline and withdrawn games. Fast enough to call from the app on launch.",
     request: z.object({}),
     response: z.object({
       count: z.number(),
