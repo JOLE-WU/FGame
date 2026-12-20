@@ -1,7 +1,7 @@
 {
-  "at": 1797771352247,
-  "generatedAt": "2026-12-20T12:55:52.247Z",
-  "source": "名录：App Store 开发者全量枚举 + 标题检索，逐条与 Steam 交叉核验（PC 版早于 iOS 版）；评价/价格：Steam appdetails + CheapShark + Apple iTunes Lookup",
+  "at": 1797777576054,
+  "generatedAt": "2026-12-20T14:39:36.054Z",
+  "source": "名录：App Store 开发者全量枚举 + 标题检索 + 每日游戏榜，逐条与 Steam 交叉核验（PC 版早于 iOS 版）；评价/价格：Steam appdetails + CheapShark + Apple iTunes Lookup",
   "games": [
     {
       "trackId": 640364616,
@@ -694,6 +694,33 @@
       "steamPriceUs": "$7.99",
       "steamReleaseDate": "2017-01-22",
       "iosReleaseDate": "2024-07-02",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 912536422,
+      "name": "Five Nights at Freddy's",
+      "nameUs": "Five Nights at Freddy's",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/9b/77/03/9b77034f-5ade-ddf5-9c2d-48fd8a546c62/AppIcon-1x_U007epad-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 319510,
+      "steamName": "Five Nights at Freddy's",
+      "developer": "Scott Cawthon",
+      "publisher": "Scott Cawthon",
+      "genres": [
+        "独立",
+        "模拟"
+      ],
+      "genre": "模拟",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 93,
+      "steamReviewCount": 33958,
+      "steamPriceUs": "$4.99",
+      "steamReleaseDate": "2014-08-18",
+      "iosReleaseDate": "2014-09-11",
       "alternatives": [],
       "netflix": false
     },
@@ -1886,6 +1913,32 @@
       "netflix": false
     },
     {
+      "trackId": 941143328,
+      "name": "Five Nights at Freddy's 2",
+      "nameUs": "Five Nights at Freddy's 2",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/74/30/b1/7430b134-0ebe-53ef-88b9-53cfc8d3acce/AppIcon-0-0-1x_U007epad-0-0-0-0-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/200x200bb.jpg",
+      "steamAppId": 332800,
+      "steamName": "Five Nights at Freddy's 2",
+      "developer": "Scott Cawthon",
+      "publisher": "Scott Cawthon",
+      "genres": [
+        "独立"
+      ],
+      "genre": "独立",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 92,
+      "steamReviewCount": 14465,
+      "steamPriceUs": "$7.99",
+      "steamReleaseDate": "2014-11-09",
+      "iosReleaseDate": "2014-11-20",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
       "trackId": 1526121506,
       "name": "Danganronpa 2: Goodbye Despair",
       "nameUs": "Danganronpa 2: Goodbye Despair",
@@ -2018,6 +2071,37 @@
       "steamPriceUs": "$1.24",
       "steamReleaseDate": "2011-08-01",
       "iosReleaseDate": "2013-07-03",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6754894237,
+      "name": "CloverPit",
+      "nameUs": "CloverPit",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3d/83/4f/3d834fff-7e41-dbe7-06ff-e91fd0422963/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 3314790,
+      "steamName": "CloverPit",
+      "developer": "Panik Arcade",
+      "publisher": "Future Friends Games",
+      "genres": [
+        "动作",
+        "冒险",
+        "独立",
+        "模拟",
+        "体育",
+        "策略"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 90,
+      "steamReviewCount": 13188,
+      "steamPriceUs": "$5.99",
+      "steamReleaseDate": "2025-09-25",
+      "iosReleaseDate": "2025-12-17",
       "alternatives": [],
       "netflix": false
     },
@@ -2324,6 +2408,34 @@
       "steamPriceUs": "$5.99",
       "steamReleaseDate": "2017-12-07",
       "iosReleaseDate": "2018-08-05",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6758328352,
+      "name": "Scritchy Scratchy",
+      "nameUs": "Scritchy Scratchy",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/80/d4/a5/80d4a504-a5d4-153c-077e-3d177efb214a/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 3948120,
+      "steamName": "Scritchy Scratchy",
+      "developer": "Lunch Money Games",
+      "publisher": "Funday Games",
+      "genres": [
+        "休闲",
+        "独立",
+        "模拟"
+      ],
+      "genre": "休闲",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 95,
+      "steamReviewCount": 11429,
+      "steamPriceUs": "$4.19",
+      "steamReleaseDate": "2026-03-17",
+      "iosReleaseDate": "2026-03-18",
       "alternatives": [],
       "netflix": false
     },
@@ -2662,6 +2774,34 @@
       "netflix": false
     },
     {
+      "trackId": 1023146677,
+      "name": "Five Nights at Freddy's 4",
+      "nameUs": "Five Nights at Freddy's 4",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/ad/73/d4/ad73d428-ce0b-5b46-2883-9b424d0a3408/AppIcon-1x_U007epad-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 388090,
+      "steamName": "Five Nights at Freddy's 4",
+      "developer": "Scott Cawthon",
+      "publisher": "Scott Cawthon",
+      "genres": [
+        "动作",
+        "独立",
+        "策略"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 92,
+      "steamReviewCount": 8975,
+      "steamPriceUs": "$7.99",
+      "steamReleaseDate": "2015-07-22",
+      "iosReleaseDate": "2015-08-03",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
       "trackId": 6762813110,
       "name": "Sifu",
       "nameUs": "Sifu",
@@ -2846,6 +2986,36 @@
       "steamPriceUs": "$3.49",
       "steamReleaseDate": "2011-01-05",
       "iosReleaseDate": "2012-04-12",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6763063611,
+      "name": "Bills Must Be Paid",
+      "nameUs": "Bills Must Be Paid",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/dc/ad/ce/dcadce0c-0210-d03c-ac89-2b9ad76fbb97/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 4421010,
+      "steamName": "Bills Must Be Paid",
+      "developer": "Rike Games",
+      "publisher": "Rike Games",
+      "genres": [
+        "动作",
+        "休闲",
+        "独立",
+        "模拟",
+        "策略"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 96,
+      "steamReviewCount": 7844,
+      "steamPriceUs": "$4.89",
+      "steamReleaseDate": "2026-07-28",
+      "iosReleaseDate": "2026-11-01",
       "alternatives": [],
       "netflix": false
     },
@@ -3682,6 +3852,34 @@
       "netflix": false
     },
     {
+      "trackId": 6762803589,
+      "name": "Slots & Daggers",
+      "nameUs": "Slots & Daggers",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/85/a2/7c/85a27cac-3117-0225-bb77-9a5940865e5b/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 3631290,
+      "steamName": "Slots & Daggers",
+      "developer": "Friedemann",
+      "publisher": "Future Friends Games",
+      "genres": [
+        "独立",
+        "模拟",
+        "策略"
+      ],
+      "genre": "模拟",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 93,
+      "steamReviewCount": 4746,
+      "steamPriceUs": "$3.99",
+      "steamReleaseDate": "2025-10-23",
+      "iosReleaseDate": "2026-08-17",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
       "trackId": 1524371466,
       "name": "Poly Bridge 2",
       "nameUs": "Poly Bridge 2",
@@ -3903,6 +4101,33 @@
       "netflix": false
     },
     {
+      "trackId": 1642601792,
+      "name": "The Past Within",
+      "nameUs": "The Past Within",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/bb/2c/df/bb2cdff2-5289-a7b8-da79-4b7323917d16/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 1515210,
+      "steamName": "The Past Within",
+      "developer": "Rusty Lake",
+      "publisher": "Rusty Lake",
+      "genres": [
+        "冒险",
+        "独立"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 94,
+      "steamReviewCount": 3953,
+      "steamPriceUs": "$3.29",
+      "steamReleaseDate": "2022-11-01",
+      "iosReleaseDate": "2022-11-02",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
       "trackId": 978524071,
       "name": "Grim Fandango Remastered",
       "nameUs": "Grim Fandango Remastered",
@@ -3955,6 +4180,33 @@
       "steamPriceUs": "$11.99",
       "steamReleaseDate": "2023-05-25",
       "iosReleaseDate": "2025-07-15",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6833548041,
+      "name": "Zombies Aren't Real",
+      "nameUs": "Zombies Aren't Real",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/a2/9f/15/a29f1542-ad01-b438-2ba0-238c0a526f23/AppIcon-0-0-1x_U007epad-0-1-85-220.png/200x200bb.jpg",
+      "steamAppId": 5185890,
+      "steamName": "Zombies Aren't Real",
+      "developer": "Jogamedev",
+      "publisher": "Jogamedev",
+      "genres": [
+        "策略",
+        "抢先体验"
+      ],
+      "genre": "策略",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 95,
+      "steamReviewCount": 3785,
+      "steamPriceUs": "$7.99",
+      "steamReleaseDate": "2026-11-12",
+      "iosReleaseDate": "2026-11-23",
       "alternatives": [],
       "netflix": false
     },
@@ -4313,6 +4565,34 @@
       "steamPriceUs": "$0.99",
       "steamReleaseDate": "2012-08-05",
       "iosReleaseDate": "2015-09-10",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6753077755,
+      "name": "How Many Dudes?",
+      "nameUs": "How Many Dudes?",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c1/f9/9b/c1f99b0e-0c52-2825-bade-a279951c0dd2/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 3934270,
+      "steamName": "How Many Dudes?",
+      "developer": "Butterscotch Shenanigans",
+      "publisher": "Butterscotch Shenanigans",
+      "genres": [
+        "休闲",
+        "独立",
+        "策略"
+      ],
+      "genre": "休闲",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 92,
+      "steamReviewCount": 2961,
+      "steamPriceUs": "$9.74",
+      "steamReleaseDate": "2026-07-29",
+      "iosReleaseDate": "2026-07-30",
       "alternatives": [],
       "netflix": false
     },
@@ -5142,6 +5422,60 @@
       "netflix": false
     },
     {
+      "trackId": 1622869542,
+      "name": "Kingdom Rush 5: Alliance TD",
+      "nameUs": "Kingdom Rush 5: Alliance TD",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/9c/ef/da/9cefda68-303c-cafe-63ab-cfc81f0fcea5/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 2849080,
+      "steamName": "Kingdom Rush 5: Alliance TD",
+      "developer": "Ironhide Game Studio",
+      "publisher": "Ironhide Game Studio",
+      "genres": [
+        "独立",
+        "策略"
+      ],
+      "genre": "策略",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 85,
+      "steamReviewCount": 1964,
+      "steamPriceUs": "$9.99",
+      "steamReleaseDate": "2024-07-24",
+      "iosReleaseDate": "2024-07-25",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6748751735,
+      "name": "Servant of the Lake",
+      "nameUs": "Servant of the Lake",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/80/d2/d4/80d2d4b4-80b2-3117-ca0b-0317d5593a40/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 3636770,
+      "steamName": "Servant of the Lake",
+      "developer": "Rusty Lake",
+      "publisher": "Rusty Lake",
+      "genres": [
+        "冒险",
+        "独立"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 97,
+      "steamReviewCount": 1934,
+      "steamPriceUs": "$4.39",
+      "steamReleaseDate": "2026-08-12",
+      "iosReleaseDate": "2026-08-13",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
       "trackId": 1490196582,
       "name": "The Unfinished Swan",
       "nameUs": "The Unfinished Swan",
@@ -5662,6 +5996,34 @@
       "steamPriceUs": "$1.49",
       "steamReleaseDate": "2010-09-27",
       "iosReleaseDate": "2025-02-27",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6783953753,
+      "name": "Batomon Showdown",
+      "nameUs": "Batomon Showdown",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/12/ab/a2/12aba2a7-7060-0ece-df3d-6f3ad6b3b4ca/AppIcon-0-0-1x_U007ephone-0-11-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 4557380,
+      "steamName": "Batomon Showdown",
+      "developer": "berrymint",
+      "publisher": "berrymint",
+      "genres": [
+        "休闲",
+        "独立",
+        "策略"
+      ],
+      "genre": "休闲",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 93,
+      "steamReviewCount": 1632,
+      "steamPriceUs": "$9.74",
+      "steamReleaseDate": "2026-09-14",
+      "iosReleaseDate": "2026-10-30",
       "alternatives": [],
       "netflix": false
     },
@@ -6660,6 +7022,34 @@
       "netflix": false
     },
     {
+      "trackId": 6759664029,
+      "name": "Kingdom Rush 6: Genesis TD",
+      "nameUs": "Kingdom Rush 6: Genesis TD",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/bb/f2/30/bbf2303e-e977-4be5-830b-9d36f8dc853f/AppIcon-1x_U007emarketing-0-11-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 4259190,
+      "steamName": "Kingdom Rush 6: Genesis TD",
+      "developer": "Ironhide Game Studio",
+      "publisher": "Ironhide Game Studio",
+      "genres": [
+        "动作",
+        "独立",
+        "策略"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 93,
+      "steamReviewCount": 1259,
+      "steamPriceUs": "$13.99",
+      "steamReleaseDate": "2026-09-23",
+      "iosReleaseDate": "2026-09-24",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
       "trackId": 1552864378,
       "name": "ScourgeBringer",
       "nameUs": "ScourgeBringer",
@@ -7048,6 +7438,34 @@
       "steamPriceUs": "$4.49",
       "steamReleaseDate": "2015-05-20",
       "iosReleaseDate": "2017-08-16",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6463616555,
+      "name": "Ticket to Ride®",
+      "nameUs": "Ticket to Ride®",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/f3/9f/31/f39f314d-e082-4792-0166-6b33037ebef6/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 2477010,
+      "steamName": "Ticket to Ride®",
+      "developer": "Marmalade Game Studio Ltd",
+      "publisher": "Marmalade Game Studio Ltd",
+      "genres": [
+        "休闲",
+        "模拟",
+        "策略"
+      ],
+      "genre": "休闲",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "多半好评",
+      "steamReviewDesc": "Mostly Positive",
+      "steamPositivePct": 70,
+      "steamReviewCount": 1111,
+      "steamPriceUs": "$4.49",
+      "steamReleaseDate": "2023-11-13",
+      "iosReleaseDate": "2023-12-12",
       "alternatives": [],
       "netflix": false
     },
@@ -7470,6 +7888,34 @@
       "netflix": false
     },
     {
+      "trackId": 6747752407,
+      "name": "Gambonanza",
+      "nameUs": "Gambonanza",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/21/dc/60/21dc604e-45a2-598b-b81a-c290b104beaa/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 3509230,
+      "steamName": "Gambonanza",
+      "developer": "Blukulélé",
+      "publisher": "Sidekick Publishing",
+      "genres": [
+        "休闲",
+        "模拟",
+        "策略"
+      ],
+      "genre": "休闲",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "多半好评",
+      "steamReviewDesc": "Mostly Positive",
+      "steamPositivePct": 77,
+      "steamReviewCount": 897,
+      "steamPriceUs": "$9.74",
+      "steamReleaseDate": "2026-04-30",
+      "iosReleaseDate": "2026-05-01",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
       "trackId": 1168013926,
       "name": "Dandara Trials of Fear Edition",
       "nameUs": "Dandara Trials of Fear Edition",
@@ -7692,6 +8138,33 @@
       "netflix": false
     },
     {
+      "trackId": 1419757156,
+      "name": "A Mortician's Tale",
+      "nameUs": "A Mortician's Tale",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple123/v4/74/ad/cd/74adcda7-0505-3f6e-df90-292856d64ca7/AppIcon-0-0-1x_U007emarketing-0-0-0-9-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/200x200bb.jpg",
+      "steamAppId": 578720,
+      "steamName": "A Mortician's Tale",
+      "developer": "Laundry Bear Games",
+      "publisher": "Laundry Bear Games",
+      "genres": [
+        "休闲",
+        "独立"
+      ],
+      "genre": "休闲",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "多半好评",
+      "steamReviewDesc": "Mostly Positive",
+      "steamPositivePct": 75,
+      "steamReviewCount": 766,
+      "steamPriceUs": "$9.99",
+      "steamReleaseDate": "2017-10-17",
+      "iosReleaseDate": "2018-11-22",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
       "trackId": 6443771678,
       "name": "Disgaea 4",
       "nameUs": "Disgaea 4",
@@ -7909,6 +8382,33 @@
       "steamPriceUs": "$2.69",
       "steamReleaseDate": "2020-02-26",
       "iosReleaseDate": "2020-11-03",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6740349587,
+      "name": "Backyard Baseball '01",
+      "nameUs": "Backyard Baseball '01",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/f2/2d/3e/f22d3ebd-1e8e-0f33-aeb9-8a65b6daf3f8/AppIcon-1x_U007epad-0-1-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 3104970,
+      "steamName": "Backyard Baseball '01",
+      "developer": "Mega Cat Studios",
+      "publisher": "Playground Productions",
+      "genres": [
+        "休闲",
+        "体育"
+      ],
+      "genre": "休闲",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 93,
+      "steamReviewCount": 692,
+      "steamPriceUs": "$6.99",
+      "steamReleaseDate": "2025-07-07",
+      "iosReleaseDate": "2025-07-08",
       "alternatives": [],
       "netflix": false
     },
@@ -9670,6 +10170,32 @@
       "steamPriceUs": "$11.99",
       "steamReleaseDate": "2023-04-19",
       "iosReleaseDate": "2024-08-08",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6762286865,
+      "name": "Reigns: Beyond™",
+      "nameUs": "Reigns: Beyond™",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/eb/96/15/eb961528-8410-8e1f-e622-68fc1e15b099/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 1663400,
+      "steamName": "Reigns Beyond",
+      "developer": "Nerial",
+      "publisher": "Devolver Digital",
+      "genres": [
+        "休闲"
+      ],
+      "genre": "休闲",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 81,
+      "steamReviewCount": 70,
+      "steamPriceUs": "$2.99",
+      "steamReleaseDate": "2024-04-16",
+      "iosReleaseDate": "2026-08-11",
       "alternatives": [],
       "netflix": false
     },
