@@ -8058,7 +8058,7 @@ export const Actions = {
 
   pcPortGames: defineAction({
     description:
-      "PC games (Steam / Ubisoft / Epic / GOG / EA) that have an official iOS port, with App Store price / rating / availability for the selected storefront, Steam review score, platforms and genres. The catalogue snapshot (data/pc-ports.json) is built from Steam store data + Apple iTunes Search; live per-region prices come from a batched iTunes Lookup cached 10 minutes per storefront.",
+      "PC games (Steam / Ubisoft / EA …) that have a native iOS port, with App Store price / rating / availability for the selected storefront, Steam review score, platforms and genres. The catalogue snapshot (data/pc-ports.json) is harvested from the App Store (developer enumeration + title search) and verified against Steam (PC release must predate the iOS port); live per-region prices come from a parallelised iTunes Lookup cached 10 minutes per storefront.",
     request: z.object({
       country: z.enum(PC_PORT_COUNTRIES as [string, ...string[]]).optional(),
     }),
@@ -8078,26 +8078,28 @@ export const Actions = {
       const ids = [...new Set(snapshot.map((g) => g.trackId))];
       const byId = new Map<number, Record<string, unknown>>();
       let okBatches = 0;
-      let attempted = 0;
-      for (let i = 0; i < ids.length; i += 50) {
-        attempted++;
-        try {
-          const res = await fetch(
-            `https://itunes.apple.com/lookup?id=${ids.slice(i, i + 50).join(",")}&country=${country}`,
-            { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(15_000) },
-          );
-          if (!res.ok) continue;
-          const body = (await res.json()) as { results?: unknown };
-          okBatches++;
-          for (const row of Array.isArray(body.results) ? (body.results as Record<string, unknown>[]) : []) {
-            const id = Number(row.trackId);
-            if (Number.isFinite(id)) byId.set(id, row);
+      const chunks: number[][] = [];
+      for (let i = 0; i < ids.length; i += 120) chunks.push(ids.slice(i, i + 120));
+      await Promise.all(
+        chunks.map(async (chunk) => {
+          try {
+            const res = await fetch(
+              `https://itunes.apple.com/lookup?id=${chunk.join(",")}&country=${country}`,
+              { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(15_000) },
+            );
+            if (!res.ok) return;
+            const body = (await res.json()) as { results?: unknown };
+            okBatches++;
+            for (const row of Array.isArray(body.results) ? (body.results as Record<string, unknown>[]) : []) {
+              const id = Number(row.trackId);
+              if (Number.isFinite(id)) byId.set(id, row);
+            }
+          } catch {
+            // 这一批没拿到：下面按「价格未知」处理，全部失败才整体报错
           }
-        } catch {
-          // 这一批没拿到：下面按「价格未知」处理，全部失败才整体报错
-        }
-      }
-      if (okBatches === 0 && attempted > 0) {
+        }),
+      );
+      if (okBatches === 0 && chunks.length > 0) {
         throw new Error("App Store 价格读取失败，请稍后重试");
       }
       const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);

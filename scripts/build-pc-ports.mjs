@@ -2,462 +2,859 @@
 /**
  * Build the "PC 移植 iOS" catalogue snapshot (data/pc-ports.json).
  *
- * Sources (all public, no API key):
- *   - Steam store search page   https://store.steampowered.com/search/?term=…  → appid, review summary (label/percent/count), release date, platforms, price
- *   - Steam appdetails API      https://store.steampowered.com/api/appdetails   → developer, publisher, genres, header image
- *   - Apple iTunes Search API   https://itunes.apple.com/search                  → the iOS App Store build (trackId, seller, rating…)
- *   - Apple iTunes Lookup API   https://itunes.apple.com/lookup?id=…&country=cn → 国区名称 / 上架日期 / 价格
+ * Pipeline (all public endpoints, no API keys):
+ *   1. HARVEST  Apple iTunes Search/Lookup: enumerate App Store software by PC-oriented
+ *               developers/publishers (attribute=softwareDeveloper → artistId → lookup)
+ *               plus direct title searches for well-known PC franchises. Cached in /tmp/pcport2/apps.json.
+ *   2. MATCH    CheapShark /games?title= → Steam AppID, verified against Steam appdetails name.
+ *   3. VERIFY   Steam appdetails: PC release date must not be later than the iOS port
+ *               (mobile-first games are dropped), no soundtracks/DLC/betas.
+ *   4. REVIEWS  CheapShark /deals?steamAppID=…&storeID=1 → Steam review summary.
+ *   5. WRITE    data/pc-ports.json (same schema the app already consumes).
  *
- * Every candidate is matched twice (Steam title ↔ App Store title) and the
- * chosen pair is printed to /tmp/pcports-report.txt for manual review.
- *
- * Usage: node scripts/build-pc-ports.mjs [--only=dead,hades]
+ * Usage: node scripts/build-pc-ports.mjs [--stage=harvest|match|all] [--only=term1,term2]
  */
 import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const OUT = path.join(ROOT, "data", "pc-ports.json");
-const CACHE_FILE = "/tmp/pcports-cache.json";
-const REPORT_FILE = "/tmp/pcports-report.txt";
+const CACHE_DIR = "/tmp/pcport2";
+fs.mkdirSync(CACHE_DIR, { recursive: true });
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36";
 const CHEAP_UA = "FGameCatalogue/1.0 (https://github.com/JOLE-WU/FGame)";
-
-const onlyArg = process.argv.find((a) => a.startsWith("--only="));
-const ONLY = onlyArg ? onlyArg.slice(7).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean) : null;
-
-/** q = Steam search term; steamName = expected Steam title; appTerm/appName = App Store side. */
-// Curated catalogue: Steam AppID ↔ iOS App Store trackId pairs, verified by hand
-// (duplicates / wrong games / delisted ports removed). Regenerate with the same
-// two public APIs; q is used for --only= filtering.
-const CANDIDATES = [
-  { q: "Terraria", steamName: "Terraria", forceSteamId: 105600, forceTrackId: 640364616 },
-  { q: "Stardew Valley", steamName: "Stardew Valley", forceSteamId: 413150, forceTrackId: 1406710800 },
-  { q: "Among Us", steamName: "Among Us", forceSteamId: 945360, forceTrackId: 1351168404 },
-  { q: "ARK: Survival Evolved", steamName: "ARK: Survival Evolved", forceSteamId: 346110, forceTrackId: 6639622324 },
-  { q: "Bloons TD 6", steamName: "Bloons TD 6", forceSteamId: 960090, forceTrackId: 1118115766 },
-  { q: "Subnautica", steamName: "Subnautica", forceSteamId: 264710, forceTrackId: 6478639011 },
-  { q: "No Man's Sky", steamName: "No Man's Sky", forceSteamId: 275850, forceTrackId: 1615755735 },
-  { q: "The Binding of Isaac: Rebirth", steamName: "The Binding of Isaac: Rebirth", forceSteamId: 250900, forceTrackId: 1069549814 },
-  { q: "Vampire Survivors", steamName: "Vampire Survivors", forceSteamId: 1794680, forceTrackId: 6444525702 },
-  { q: "Sid Meier’s Civilization® VI", steamName: "Sid Meier’s Civilization® VI", forceSteamId: 289070, forceTrackId: 1235863443 },
-  { q: "Balatro", steamName: "Balatro", forceSteamId: 2379780, forceTrackId: 6502453075 },
-  { q: "Divinity: Original Sin 2 - Definitive Edition", steamName: "Divinity: Original Sin 2 - Definitive Edition", forceSteamId: 435150, forceTrackId: 1458655678 },
-  { q: "Slay the Spire", steamName: "Slay the Spire", forceSteamId: 646570, forceTrackId: 1491530147 },
-  { q: "Resident Evil 4", steamName: "Resident Evil 4", forceSteamId: 2050650, forceTrackId: 6462360082 },
-  { q: "Resident Evil Village", steamName: "Resident Evil Village", forceSteamId: 1196590, forceTrackId: 6450980545 },
-  { q: "XCOM® 2", steamName: "XCOM® 2", forceSteamId: 268500, forceTrackId: 1288508230 },
-  { q: "Dead Cells", steamName: "Dead Cells", forceSteamId: 588650, forceTrackId: 1389752090 },
-  { q: "Plants vs. Zombies GOTY Edition", steamName: "Plants vs. Zombies GOTY Edition", forceSteamId: 3590, forceTrackId: 893677096 },
-  { q: "Getting Over It with Bennett Foddy", steamName: "Getting Over It with Bennett Foddy", forceSteamId: 240720, forceTrackId: 1319618742 },
-  { q: "Brotato", steamName: "Brotato", forceSteamId: 1942280, forceTrackId: 6445884925 },
-  { q: "Don't Starve", steamName: "Don't Starve", forceSteamId: 219740, forceTrackId: 1012298403 },
-  { q: "Human Fall Flat", steamName: "Human Fall Flat", forceSteamId: 477160, forceTrackId: 1438091392 },
-  { q: "GRIS", steamName: "GRIS", forceSteamId: 683320, forceTrackId: 1445379072 },
-  { q: "Alien: Isolation", steamName: "Alien: Isolation", forceSteamId: 214490, forceTrackId: 1573029040 },
-  { q: "The Walking Dead", steamName: "The Walking Dead", forceSteamId: 207610, forceTrackId: 524731580 },
-  { q: "INSIDE", steamName: "INSIDE", forceSteamId: 304430, forceTrackId: 1201642309 },
-  { q: "This War of Mine", steamName: "This War of Mine", forceSteamId: 282070, forceTrackId: 982175678 },
-  { q: "STAR WARS™ Knights of the Old Republic™", steamName: "STAR WARS™ Knights of the Old Republic™", forceSteamId: 32370, forceTrackId: 611436052 },
-  { q: "DEATH STRANDING DIRECTOR'S CUT", steamName: "DEATH STRANDING DIRECTOR'S CUT", forceSteamId: 1850570, forceTrackId: 6449748961 },
-  { q: "To the Moon", steamName: "To the Moon", forceSteamId: 206440, forceTrackId: 1159700098 },
-  { q: "Little Nightmares", steamName: "Little Nightmares", forceSteamId: 424840, forceTrackId: 1620883955 },
-  { q: "STAR WARS™ Knights of the Old Republic™ II - The Sith Lords™", steamName: "STAR WARS™ Knights of the Old Republic™ II - The Sith Lords™", forceSteamId: 208580, forceTrackId: 963230767 },
-  { q: "Bastion", steamName: "Bastion", forceSteamId: 107100, forceTrackId: 1467063160 },
-  { q: "Transistor", steamName: "Transistor", forceSteamId: 237930, forceTrackId: 948857526 },
-  { q: "Bully: Scholarship Edition", steamName: "Bully: Scholarship Edition", forceSteamId: 12200, forceTrackId: 1148321705 },
-  { q: "LIMBO", steamName: "LIMBO", forceSteamId: 48000, forceTrackId: 656951157 },
-  { q: "Life is Strange: Before the Storm", steamName: "Life is Strange: Before the Storm", forceSteamId: 554620, forceTrackId: 1293250289 },
-  { q: "Journey", steamName: "Journey", forceSteamId: 638230, forceTrackId: 1445593893 },
-  { q: "Baba Is You", steamName: "Baba Is You", forceSteamId: 736260, forceTrackId: 1517281887 },
-  { q: "Into the Breach", steamName: "Into the Breach", forceSteamId: 590380, forceTrackId: 1616542180 },
-  { q: "Crypt of the NecroDancer", steamName: "Crypt of the NecroDancer", forceSteamId: 247080, forceTrackId: 6502583855 },
-  { q: "My Time at Portia", steamName: "My Time at Portia", forceSteamId: 666140, forceTrackId: 1555184523 },
-  { q: "Hyper Light Drifter", steamName: "Hyper Light Drifter", forceSteamId: 257850, forceTrackId: 1453875289 },
-  { q: "Phoenix Wright: Ace Attorney Trilogy", steamName: "Phoenix Wright: Ace Attorney Trilogy", forceSteamId: 787480, forceTrackId: 1621065119 },
-  { q: "Baldur's Gate: Enhanced Edition", steamName: "Baldur's Gate: Enhanced Edition", forceSteamId: 228280, forceTrackId: 515114051 },
-  { q: "The Witness", steamName: "The Witness", forceSteamId: 210970, forceTrackId: 1230231705 },
-  { q: "Sifu", steamName: "Sifu", forceSteamId: 2138710, forceTrackId: 6762813110 },
-  { q: "Titan Quest Anniversary Edition", steamName: "Titan Quest Anniversary Edition", forceSteamId: 475150, forceTrackId: 1424977227 },
-  { q: "Max Payne", steamName: "Max Payne", forceSteamId: 12140, forceTrackId: 512142109 },
-  { q: "The Banner Saga", steamName: "The Banner Saga", forceSteamId: 237990, forceTrackId: 911006986 },
-  { q: "FINAL FANTASY IX", steamName: "FINAL FANTASY IX", forceSteamId: 377840, forceTrackId: 1041260001 },
-  { q: "Mini Metro", steamName: "Mini Metro", forceSteamId: 287980, forceTrackId: 837860959 },
-  { q: "Streets of Rage 4", steamName: "Streets of Rage 4", forceSteamId: 985890, forceTrackId: 1601446687 },
-  { q: "CHRONO TRIGGER®", steamName: "CHRONO TRIGGER®", forceSteamId: 613830, forceTrackId: 479431697 },
-  { q: "Oxenfree", steamName: "Oxenfree", forceSteamId: 388880, forceTrackId: 1613438096 },
-  { q: "Baldur's Gate II: Enhanced Edition", steamName: "Baldur's Gate II: Enhanced Edition", forceSteamId: 257350, forceTrackId: 633625517 },
-  { q: "Grand Theft Auto: San Andreas – The Definitive Edition", steamName: "Grand Theft Auto: San Andreas – The Definitive Edition", forceSteamId: 1547000, forceTrackId: 763692274 },
-  { q: "Little Inferno", steamName: "Little Inferno", forceSteamId: 221260, forceTrackId: 590250573 },
-  { q: "Life is Strange Remastered", steamName: "Life is Strange Remastered", forceSteamId: 1265920, forceTrackId: 1180101534 },
-  { q: "Neverwinter Nights: Enhanced Edition", steamName: "Neverwinter Nights: Enhanced Edition", forceSteamId: 704450, forceTrackId: 1466096721 },
-  { q: "Machinarium", steamName: "Machinarium", forceSteamId: 40700, forceTrackId: 459189186 },
-  { q: "Assassin's Creed Mirage", steamName: "Assassin's Creed Mirage", forceSteamId: 3035570, forceTrackId: 6472704261 },
-  { q: "Company of Heroes - Legacy Edition", steamName: "Company of Heroes - Legacy Edition", forceSteamId: 4560, forceTrackId: 1464645812 },
-  { q: "Tropico 4", steamName: "Tropico 4", forceSteamId: 57690, forceTrackId: 1264531625 },
-  { q: "FINAL FANTASY TACTICS - The Ivalice Chronicles", steamName: "FINAL FANTASY TACTICS - The Ivalice Chronicles", forceSteamId: 1004640, forceTrackId: 446760220 },
-  { q: "Grand Theft Auto: Vice City – The Definitive Edition", steamName: "Grand Theft Auto: Vice City – The Definitive Edition", forceSteamId: 1546990, forceTrackId: 578448682 },
-  { q: "Grand Theft Auto III – The Definitive Edition", steamName: "Grand Theft Auto III – The Definitive Edition", forceSteamId: 1546970, forceTrackId: 479662730 },
-  { q: "Planescape: Torment: Enhanced Edition", steamName: "Planescape: Torment: Enhanced Edition", forceSteamId: 466300, forceTrackId: 1138916291 },
-  { q: "World of Goo", steamName: "World of Goo", forceSteamId: 22000, forceTrackId: 6443476726 },
-  { q: "SteamWorld Heist", steamName: "SteamWorld Heist", forceSteamId: 322190, forceTrackId: 1093396572 },
-  { q: "Flower", steamName: "Flower", forceSteamId: 966330, forceTrackId: 1279174518 },
-  { q: "Icewind Dale: Enhanced Edition", steamName: "Icewind Dale: Enhanced Edition", forceSteamId: 321800, forceTrackId: 909472985 },
-  { q: "RollerCoaster Tycoon® Classic", steamName: "RollerCoaster Tycoon® Classic", forceSteamId: 683900, forceTrackId: 1113736426 },
-  { q: "Jade Empire™: Special Edition", steamName: "Jade Empire™: Special Edition", forceSteamId: 7110, forceTrackId: 1108475553 },
-  { q: "RollerCoaster Tycoon® 3: Complete Edition", steamName: "RollerCoaster Tycoon® 3: Complete Edition", forceSteamId: 1368820, forceTrackId: 1008692660 },
-  { q: "Exit the Gungeon", steamName: "Exit the Gungeon", forceSteamId: 1209490, forceTrackId: 6504852864 },
-  { q: "FINAL FANTASY VII", steamName: "FINAL FANTASY VII", forceSteamId: 39140, forceTrackId: 1021566244 },
-  { q: "暖雪 Warm Snow", steamName: "暖雪 Warm Snow", forceSteamId: 1296830, forceTrackId: 6447508479 },
-  { q: "GRID Autosport", steamName: "GRID Autosport", forceSteamId: 255220, forceTrackId: 1179421849 },
-  { q: "Rome: Total War™ - Collection", steamName: "Rome: Total War™ - Collection", forceSteamId: 4760, forceTrackId: 1106831630 },
-  { q: "Brawlhalla", steamName: "Brawlhalla", forceSteamId: 291550, forceTrackId: 1491520571 },
-  { q: "Warframe", steamName: "Warframe", forceSteamId: 230410, forceTrackId: 1520001008 },
-  { q: "Moonlighter", steamName: "Moonlighter", forceSteamId: 606150, forceTrackId: 1612148433 },
-];
-
-const GENRE_ZH = {
-  Action: "动作", Adventure: "冒险", "Role-Playing": "角色扮演", RPG: "角色扮演",
-  Strategy: "策略", Simulation: "模拟", Indie: "独立", Casual: "休闲",
-  Racing: "竞速", Sports: "体育", "Massively Multiplayer": "大型多人在线",
-  "Early Access": "抢先体验", "Free to Play": "免费", Utilities: "工具",
-  Education: "教育", Software: "软件", "Game Development": "游戏开发",
-  "Animation & Modeling": "动画与建模", "Design & Illustration": "设计与插画",
-  "Video Production": "视频制作", "Web Publishing": "网络出版", Accounting: "会计",
-  "Audio Production": "音频制作", "Photo Editing": "照片编辑",
-};
-const REVIEW_ZH = {
-  "Overwhelmingly Positive": "好评如潮",
-  "Very Positive": "特别好评",
-  "Positive": "好评",
-  "Mostly Positive": "多半好评",
-  Mixed: "褒贬不一",
-  "Mostly Negative": "多半差评",
-  Negative: "差评",
-  "Very Negative": "特别差评",
-  "Overwhelmingly Negative": "差评如潮",
-  "No user reviews": "暂无评测",
-};
-
-const cache = fs.existsSync(CACHE_FILE) ? JSON.parse(fs.readFileSync(CACHE_FILE, "utf8")) : {};
-const saveCache = () => fs.writeFileSync(CACHE_FILE, JSON.stringify(cache));
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
+const STAGE = arg("stage") || "all";
+const SKIP_NEW_SEARCH = arg("skipnew") === "1";
+const SKIP_NEW_REVIEWS = arg("noreviews") === "1";
+const ONLY = arg("only")?.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean) || null;
 
-function norm(s) {
-  return String(s ?? "")
-    .toLowerCase()
-    .replace(/[’'`]/g, "")
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, " ")
-    .replace(/\b(the|a|an|of|and|edition|enhanced|definitive|remastered|collection|director s cut|goty)\b/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+// ---------- persistent JSON cache ----------
+function loadJson(file, fallback) {
+  try { return JSON.parse(fs.readFileSync(path.join(CACHE_DIR, file), "utf8")); } catch { return fallback; }
 }
-function decodeEntities(s) {
-  return String(s ?? "")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+function saveJson(file, data) {
+  fs.writeFileSync(path.join(CACHE_DIR, file), JSON.stringify(data));
 }
 
-async function fetchText(url, { timeout = 30000, retries = 3, headers = {} } = {}) {
-  if (cache[url]) return cache[url];
-  let lastErr;
-  for (let attempt = 0; attempt <= retries; attempt++) {
+// ---------- HTTP with retries ----------
+async function getJson(url, { headers = {}, retries = 3, timeout = 20000 } = {}) {
+  let last;
+  for (let i = 0; i <= retries; i++) {
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeout);
-      const res = await fetch(url, {
-        signal: ctrl.signal,
-        headers: { "User-Agent": UA, "Accept-Language": "en-US,en;q=0.9", ...headers },
-      });
-      clearTimeout(timer);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const text = await res.text();
-      cache[url] = text;
-      saveCache();
-      return text;
+      const t = setTimeout(() => ctrl.abort(), timeout);
+      const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": UA, ...headers } });
+      clearTimeout(t);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
     } catch (e) {
-      lastErr = e;
-      if (attempt < retries) await sleep(4000 + attempt * 4000);
+      last = e;
+      if (i < retries) await sleep(1200 + i * 2200);
     }
   }
-  throw lastErr ?? new Error("fetch failed");
+  throw last;
 }
 
-async function steamSearch(term) {
-  // CheapShark 的按名搜索：返回 external（游戏名）+ steamAppID，不经过 Steam 搜索页（易被限流）。
-  const url = `https://www.cheapshark.com/api/1.0/games?title=${encodeURIComponent(term)}&limit=25`;
-  const data = JSON.parse(await fetchText(url, { timeout: 20000, headers: { "User-Agent": CHEAP_UA } }));
-  const rows = [];
-  for (const r of Array.isArray(data) ? data : []) {
-    const appid = Number(r?.steamAppID);
-    const title = String(r?.external ?? "").trim();
-    if (Number.isFinite(appid) && appid > 0 && title) rows.push({ appid, title });
-  }
-  return rows;
+// ---------- curated seeds: hand-verified (Steam AppID ↔ App Store trackId) ----------
+const SEEDS = [
+  { steamAppId: 105600, trackId: 640364616 }, // Terraria
+  { steamAppId: 413150, trackId: 1406710800 }, // Stardew Valley
+  { steamAppId: 945360, trackId: 1351168404 }, // Among Us!
+  { steamAppId: 346110, trackId: 6639622324 }, // ARK: Ultimate Mobile Edition
+  { steamAppId: 264710, trackId: 6478639011 }, // Subnautica
+  { steamAppId: 275850, trackId: 1615755735 }, // No Man's Sky
+  { steamAppId: 250900, trackId: 1069549814 }, // The Binding of Isaac: Rebirth
+  { steamAppId: 1794680, trackId: 6444525702 }, // Vampire Survivors
+  { steamAppId: 289070, trackId: 1235863443 }, // Sid Meier's Civilization® VI
+  { steamAppId: 2379780, trackId: 6502453075 }, // Balatro
+  { steamAppId: 435150, trackId: 1458655678 }, // Divinity - Original Sin 2
+  { steamAppId: 646570, trackId: 1491530147 }, // Slay the Spire
+  { steamAppId: 2050650, trackId: 6462360082 }, // Resident Evil 4
+  { steamAppId: 1196590, trackId: 6450980545 }, // Resident Evil Village
+  { steamAppId: 268500, trackId: 1288508230 }, // XCOM 2 Collection
+  { steamAppId: 588650, trackId: 1389752090 }, // Dead Cells
+  { steamAppId: 3590, trackId: 893677096 }, // Plants vs. Zombies™
+  { steamAppId: 240720, trackId: 1319618742 }, // Getting Over It
+  { steamAppId: 1942280, trackId: 6445884925 }, // Brotato
+  { steamAppId: 219740, trackId: 1012298403 }, // Don't Starve: Pocket Edition
+  { steamAppId: 477160, trackId: 1438091392 }, // Human: Fall Flat
+  { steamAppId: 683320, trackId: 1445379072 }, // GRIS
+  { steamAppId: 214490, trackId: 1573029040 }, // Alien: Isolation
+  { steamAppId: 207610, trackId: 524731580 }, // Walking Dead: The Game
+  { steamAppId: 304430, trackId: 1201642309 }, // Playdead's INSIDE
+  { steamAppId: 282070, trackId: 982175678 }, // This War of Mine
+  { steamAppId: 32370, trackId: 611436052 }, // Star Wars™: KOTOR
+  { steamAppId: 1850570, trackId: 6449748961 }, // DEATH STRANDING DIRECTOR'S CUT
+  { steamAppId: 206440, trackId: 1159700098 }, // 去月球-To the Moon
+  { steamAppId: 424840, trackId: 1620883955 }, // Little Nightmares
+  { steamAppId: 208580, trackId: 963230767 }, // Star Wars™: KOTOR II
+  { steamAppId: 107100, trackId: 1467063160 }, // Bastion
+  { steamAppId: 237930, trackId: 948857526 }, // Transistor
+  { steamAppId: 12200, trackId: 1148321705 }, // Bully: Anniversary Edition
+  { steamAppId: 48000, trackId: 656951157 }, // Playdead's LIMBO
+  { steamAppId: 554620, trackId: 1293250289 }, // Life is Strange: Before Storm
+  { steamAppId: 736260, trackId: 1517281887 }, // Baba Is You
+  { steamAppId: 590380, trackId: 1616542180 }, // Into the Breach
+  { steamAppId: 247080, trackId: 6502583855 }, // Crunchyroll: NecroDancer
+  { steamAppId: 666140, trackId: 1555184523 }, // My Time at Portia
+  { steamAppId: 257850, trackId: 1453875289 }, // Hyper Light Drifter
+  { steamAppId: 787480, trackId: 1621065119 }, // Ace Attorney Trilogy
+  { steamAppId: 228280, trackId: 515114051 }, // Baldur's Gate
+  { steamAppId: 210970, trackId: 1230231705 }, // The Witness
+  { steamAppId: 2138710, trackId: 6762813110 }, // Sifu
+  { steamAppId: 475150, trackId: 1424977227 }, // Titan Quest HD
+  { steamAppId: 12140, trackId: 512142109 }, // Max Payne Mobile
+  { steamAppId: 237990, trackId: 911006986 }, // Banner Saga
+  { steamAppId: 377840, trackId: 1041260001 }, // FINAL FANTASY Ⅸ
+  { steamAppId: 287980, trackId: 837860959 }, // Mini Metro
+  { steamAppId: 985890, trackId: 1601446687 }, // Streets of Rage 4
+  { steamAppId: 388880, trackId: 1613438096 }, // OXENFREE: Netflix Edition
+  { steamAppId: 257350, trackId: 633625517 }, // Baldur's Gate II: EE
+  { steamAppId: 12120, trackId: 763692274 }, // Grand Theft Auto: San Andreas
+  { steamAppId: 221260, trackId: 590250573 }, // Little Inferno HD
+  { steamAppId: 319630, trackId: 1180101534 }, // Life Is Strange
+  { steamAppId: 704450, trackId: 1466096721 }, // Neverwinter Nights
+  { steamAppId: 40700, trackId: 459189186 }, // Machinarium
+  { steamAppId: 3035570, trackId: 6472704261 }, // Assassin's Creed Mirage
+  { steamAppId: 4560, trackId: 1464645812 }, // Company of Heroes
+  { steamAppId: 12110, trackId: 578448682 }, // Grand Theft Auto: Vice City
+  { steamAppId: 12100, trackId: 479662730 }, // Grand Theft Auto III
+  { steamAppId: 466300, trackId: 1138916291 }, // Planescape: Torment
+  { steamAppId: 22000, trackId: 6443476726 }, // World of Goo Remastered
+  { steamAppId: 322190, trackId: 1093396572 }, // SteamWorld Heist
+  { steamAppId: 321800, trackId: 909472985 }, // Icewind Dale
+  { steamAppId: 7110, trackId: 1108475553 }, // Jade Empire™: Special Edition
+  { steamAppId: 1209490, trackId: 6504852864 }, // Exit the Gungeon
+  { steamAppId: 39140, trackId: 1021566244 }, // FINAL FANTASY VII
+  { steamAppId: 1296830, trackId: 6447508479 }, // Warm Snow
+  { steamAppId: 255220, trackId: 1179421849 }, // GRID™ Autosport
+  { steamAppId: 4760, trackId: 1106831630 }, // ROME: Total War
+  { steamAppId: 291550, trackId: 1491520571 }, // Brawlhalla
+  { steamAppId: 230410, trackId: 1520001008 }, // Warframe
+  { steamAppId: 606150, trackId: 1612148433 }, // Moonlighter Netflix Edition
+];
+
+// ---------- developer / publisher names worth enumerating ----------
+const ARTISTS = [
+  // dedicated porting studios
+  "Feral Interactive", "Aspyr Media", "Playdigious", "Beamdog", "Dotemu", "Blitworks",
+  "Noodlecake", "Abylight", "HandyGames", "Tribute Games", "Yacht Club Games", "Panic",
+  "Campo Santo", "Finji", "Playdead", "Supergiant Games", "Motion Twin", "ConcernedApe",
+  "Re-Logic", "Chucklefish", "Klei Entertainment", "Coffee Stain", "No More Robots",
+  "Raw Fury", "Annapurna Interactive", "Devolver Digital", "Team17", "Curve Games",
+  "505 Games", "Focus Entertainment", "Deep Silver", "Prime Matter", "Plug In Digital",
+  "Digerati", "Fellow Traveller", "tinyBuild", "Humble Games", "Skybound", "Akupara Games",
+  "Whitethorn Games", "Armor Games", "Hooded Horse", "Paradox Interactive",
+  // AAA publishers
+  "Rockstar Games", "2K", "Ubisoft", "Electronic Arts", "Square Enix", "CAPCOM", "SEGA",
+  "Bandai Namco", "Warner Bros", "Netflix", "Bethesda Softworks", "Xbox Game Studios",
+  "THQ Nordic", "Saber Interactive", "Gearbox Software", "WB Games", "CD PROJEKT",
+  "Bohemia Interactive", "Wargaming", "Gaijin Entertainment", "Dovetail Games",
+  "Frontier Developments", "Giants Software", "astragon", "Daedalic", "Microids",
+  "Kalypso", "Frictional Games", "Bloober Team", "Techland", "11 bit studios",
+  "Rebellion", "Remedy", "IO Interactive", "Nacon", "Mojang", "Telltale", "Skybound Games",
+  // Japanese publishers / porting labels
+  "SNK", "KONAMI", "TAITO", "NIS America", "Nippon Ichi Software", "Spike Chunsoft",
+  "Aksys Games", "XSEED Games", "Idea Factory", "Arc System Works", "PlatinumGames",
+  "Grasshopper Manufacture", "Level-5", "Atlus", "Koei Tecmo", "MAGES.", "Prototype",
+  "Shiravune", "Aniplex", "Nintendo", "Pokémon", "HAL Laboratory", "Cygames",
+  // studios with a strong iOS back catalogue
+  "Digital Extremes", "Warframe", "Hidden Layer Games", "Ovosonico", "Campo Santo",
+  "Studio MDHR", "Maddy Makes Games", "Dodge Roll", "MegaCrit", "Motion Twin",
+  "Extremely OK Games", "Team Cherry", "Moon Studios", "Toby Fox", "ConcernedApe",
+  "Lucas Pope", "Freebird Games", "DONTNOD", "Quantic Dream", "Supermassive Games",
+  "Owlchemy Labs", "Vertigo Games", "Cloudhead Games", "Resolution Games",
+];
+
+// ---------- PC classics searched by title (franchises / indies / ports) ----------
+const TITLES = [
+  "Grand Theft Auto III", "Grand Theft Auto Vice City", "Grand Theft Auto San Andreas",
+  "Grand Theft Auto Liberty City Stories", "Grand Theft Auto Chinatown Wars",
+  "Bully", "Max Payne", "Max Payne 2", "Manhunt", "Midnight Club",
+  "Minecraft", "Terraria", "Stardew Valley", "Don't Starve", "Don't Starve Together",
+  "Slay the Spire", "Dead Cells", "Hades", "Bastion", "Transistor", "Pyre",
+  "Hollow Knight", "Celeste", "Ori and the Blind Forest", "Ori and the Will of the Wisps",
+  "Cuphead", "Undertale", "Deltarune", "Enter the Gungeon", "Exit the Gungeon",
+  "The Binding of Isaac", "Risk of Rain", "Risk of Rain 2", "Hotline Miami", "Hotline Miami 2",
+  "Katana ZERO", "Dead Estate", "Death's Door", "Cult of the Lamb", "Vampire Survivors",
+  "Brotato", "Peglin", "Loop Hero", "Into the Breach", "FTL Faster Than Light",
+  "Darkest Dungeon", "Griftlands", "Monster Train", "Inscryption", "Obra Dinn", "Baba Is You",
+  "Outer Wilds", "Disco Elysium", "Divinity Original Sin 2", "Baldur's Gate", "Baldur's Gate II",
+  "Planescape Torment", "Icewind Dale", "Neverwinter Nights", "Pathfinder Wrath of the Righteous",
+  "Pillars of Eternity", "Torment Tides of Numenera", "Wasteland 2", "Wasteland 3",
+  "Shadowrun Returns", "Battletech", "XCOM Enemy Unknown", "XCOM Enemy Within",
+  "XCOM 2", "Civilization VI", "Civilization V", "Civilization IV", "Civilization Revolution",
+  "Alpha Centauri", "Sid Meier's Pirates", "Sid Meier's Railroads", "SimCity", "The Sims 3",
+  "The Sims", "Spore", "RollerCoaster Tycoon", "RollerCoaster Tycoon 2", "RollerCoaster Tycoon 3",
+  "RollerCoaster Tycoon Classic", "Transport Tycoon", "Theme Park", "Theme Hospital",
+  "Dungeon Keeper", "Populous", "Syndicate", "Peter Jackson's King Kong",
+  "Star Wars Knights of the Old Republic", "Star Wars Knights of the Old Republic II",
+  "Star Wars Jedi Knight", "Star Wars Force Unleashed", "Star Wars Battlefront",
+  "Star Wars The Old Republic", "Lego Star Wars", "Jade Empire", "Star Wars Republic Commando",
+  "Total War Rome", "Total War Medieval II", "Total War Empire", "Total War Napoleon",
+  "Total War Shogun 2", "Total War Attila", "Total War Warhammer", "Total War Three Kingdoms",
+  "Rome Total War", "Empire Total War", "Medieval Total War", "Alien Isolation",
+  "Hitman Blood Money", "Hitman GO", "Lara Croft GO", "Deus Ex GO", "Hitman Sniper",
+  "Tomb Raider", "Rise of the Tomb Raider", "Shadow of the Tomb Raider", "Lara Croft Temple of Osiris",
+  "GRID Autosport", "GRID Legends", "GRID", "F1 2016", "F1 2017", "F1 2018", "F1 2019",
+  "F1 2020", "F1 2021", "F1 2015", "F1 2014", "F1 Race Stars", "Real Racing 3",
+  "BioShock", "Borderlands", "Borderlands 2", "Borderlands 3", "XCOM", "Mafia", "Mafia II",
+  "Mafia III", "BioShock 2", "Civilization", "Railroads",
+  "Resident Evil 4", "Resident Evil 7", "Resident Evil 8", "Resident Evil Village",
+  "Resident Evil 2", "Resident Evil 3", "Resident Evil Revelations", "Resident Evil Mercenaries",
+  "Devil May Cry", "Devil May Cry 4", "DmC Devil May Cry", "Street Fighter IV", "Street Fighter IV CE",
+  "Mega Man X", "Mega Man", "Monster Hunter", "Monster Hunter Freedom Unite", "Monster Hunter Stories",
+  "Ghost Trick", "Ace Attorney", "Apollo Justice", "Dragon's Dogma", "Okami", "Strider",
+  "Dragon Quest", "Dragon Quest VIII", "Dragon Quest IV", "Dragon Quest V", "Dragon Quest VI",
+  "Dragon Quest Monsters", "Final Fantasy", "Final Fantasy II", "Final Fantasy III", "Final Fantasy IV",
+  "Final Fantasy V", "Final Fantasy VI", "Final Fantasy VII", "Final Fantasy VIII", "Final Fantasy IX",
+  "Final Fantasy Tactics", "Final Fantasy XV", "Final Fantasy Dimensions", "Final Fantasy Brave Exvius",
+  "Chrono Trigger", "Secret of Mana", "Trials of Mana", "Adventures of Mana", "Romancing SaGa",
+  "SaGa Frontier", "Valkyrie Profile", "Star Ocean", "The World Ends with You", "Live A Live",
+  "Actraiser", "Parasite Eve", "Front Mission", "Mana", "Chrono Cross",
+  "Sonic the Hedgehog", "Sonic 2", "Sonic CD", "Sonic 3", "Sonic Mania", "Sonic Racing",
+  "Sonic All Stars Racing", "Crazy Taxi", "Jet Set Radio", "Shenmue", "Skies of Arcadia",
+  "Phantasy Star", "Shining Force", "Streets of Rage", "Golden Axe", "Altered Beast",
+  "Virtua Fighter", "Yakuza", "Super Monkey Ball", "Puyo Puyo", "Football Manager",
+  "Company of Heroes", "Total War", "Two Point Hospital", "Two Point Campus",
+  "Dragon Ball", "Dragon Ball FighterZ", "Dragon Ball Xenoverse", "Naruto", "One Piece",
+  "One Piece Pirate Warriors", "Sword Art Online", "Tales of", "Tekken", "Pac-Man",
+  "Dark Souls", "Elden Ring", "Armored Core", "Little Nightmares", "Little Nightmares II",
+  "Dragon Ball Z", "Mobile Suit Gundam", "My Hero Academia", "Digimon", "Demon Slayer",
+  "Metal Gear", "Metal Gear Solid", "Castlevania", "Contra", "Bomberman", "Frogger",
+  "Silent Hill", "Zone of the Enders", "TMNT", "Teenage Mutant Ninja Turtles Shredder's Revenge",
+  "Metal Slug", "King of Fighters", "Samurai Shodown", "Garou", "Fatal Fury", "Art of Fighting",
+  "SNK", "KOF", "Samurai Shodown", "Metal Slug 3", "Metal Slug 4", "Metal Slug 5",
+  "BlazBlue", "Guilty Gear", "Under Night", "Persona", "Shin Megami Tensei", "Catherine",
+  "13 Sentinels", "Odin Sphere", "Dragon's Crown", "Muramasa", "GrimGrimoire",
+  "Disgaea", "Danganronpa", "Zero Escape", "AI Somnium Files", "Steins Gate", "428 Shibuya",
+  "Ys", "Legend of Heroes", "Trails", "Zwei", "Xanadu",
+  "Stardew", "Terraria", "Starbound", "Core Keeper", "Necesse", "Forager", "Dinkum",
+  "My Time at Portia", "My Time at Sandrock", "Graveyard Keeper", "Kynseed", "Sun Haven",
+  "Harvest Moon", "Story of Seasons", "Rune Factory", "Animal Crossing",
+  "Prison Architect", "Theme Hospital", "Project Hospital", "RimWorld", "Oxygen Not Included",
+  "Factorio", "Mindustry", "Satisfactory", "Shapez", "Mini Motorways", "Mini Metro",
+  "Cities Skylines", "Transport Fever", "Train Sim World", "Farming Simulator",
+  "Truck Simulator", "Euro Truck Simulator", "American Truck Simulator", "Bus Simulator",
+  "Car Mechanic Simulator", "House Flipper", "PowerWash Simulator", "Lawn Mowing Simulator",
+  "Goat Simulator", "Surgeon Simulator", "Human Fall Flat", "Gang Beasts", "Party Animals",
+  "Fall Guys", "Rocket League", "Among Us", "Goose Goose Duck", "Project Winter",
+  "Overcooked", "Overcooked 2", "Moving Out", "Unrailed", "Lovers in a Dangerous Spacetime",
+  "Castle Crashers", "BattleBlock Theater", "Pit People", "Alien Hominid",
+  "Broforce", "Expendabros", "Ronin", "Duck Game", "TowerFall", "Nidhogg",
+  "Ultimate Chicken Horse", "Stick Fight", "Duck Game", "Super Bunny Man", "Golf With Your Friends",
+  "Worms", "Worms WMD", "Worms Armageddon", "ShellShock Live", "Broken Arrow",
+  "Limbo", "Inside", "Little Nightmares", "Very Little Nightmares", "Oxenfree", "Oxenfree II",
+  "Firewatch", "Gone Home", "What Remains of Edith Finch", "The Vanishing of Ethan Carter",
+  "The Walking Dead", "The Wolf Among Us", "Batman The Telltale Series", "Tales from the Borderlands",
+  "Life is Strange", "Life is Strange Before the Storm", "Life is Strange 2", "True Colors",
+  "Beyond Two Souls", "Heavy Rain", "Detroit Become Human", "Until Dawn", "The Quarry",
+  "Dark Pictures", "Man of Medan", "Little Hope", "House of Ashes", "The Devil in Me",
+  "Until Dawn", "Hidden Agenda", "Erica", "Shattered State",
+  "Valiant Hearts", "Rayman", "Rayman Adventures", "Rayman Fiesta Run", "Rayman Jungle Run",
+  "Child of Light", "Assassin's Creed", "Assassin's Creed Rebellion", "Assassin's Creed Mirage",
+  "Prince of Persia", "Splinter Cell", "Ghost Recon", "Rainbow Six", "Watch Dogs",
+  "Far Cry", "The Division", "For Honor", "Might and Magic", "Heroes of Might and Magic",
+  "Anno", "Settlers", "Trials", "TrackMania", "Just Dance", "Rabbids",
+  "SimCity BuildIt", "FIFA", "Madden", "NBA 2K", "WWE 2K", "UFC", "Need for Speed",
+  "Burnout", "Plants vs Zombies", "Plants vs Zombies 2", "Bejeweled", "Peggle", "Zuma",
+  "Dragon Age", "Mass Effect", "Dead Space", "Mirror's Edge", "Star Wars", "The Sims FreePlay",
+  "Battlefield", "Titanfall", "Apex Legends", "The Crew", "Skate", "SSX", "Dungeon Keeper",
+  "Ultima", "Wing Commander", "Command and Conquer", "Red Alert", "Generals",
+  "Might and Magic", "Anno 1800", "The Settlers", "Chessmaster", "Monopoly",
+  "The Room", "The Room Two", "The Room Three", "The Room 4", "House of Da Vinci",
+  "Machinarium", "Samorost", "Botanicula", "Creaks", "Happy Game", "Chuchel",
+  "Monument Valley", "Monument Valley 2", "Alto", "Alto's Odyssey", "Alto's Adventure",
+  "BADLAND", "Leo's Fortune", "Oceanhorn", "Oceanhorn 2", "Swordigo", "Wayward Souls",
+  "Impossible Game", "Geometry Dash", "Super Meat Boy", "Super Meat Boy Forever",
+  "Braid", "Fez", "The Witness", "Portal", "Portal 2", "Half-Life", "Half-Life 2",
+  "Team Fortress", "Counter-Strike", "Dota", "Left 4 Dead", "Garry's Mod",
+  "Fallout", "Fallout Shelter", "The Elder Scrolls", "Skyrim", "Oblivion", "Morrowind",
+  "Doom", "Doom Eternal", "Wolfenstein", "Quake", "Rage", "Prey", "Dishonored",
+  "The Evil Within", "Ghostwire", "Hi-Fi Rush", "Deathloop",
+  "Sekiro", "Dark Souls", "Elden Ring", "Bloodborne", "Demon's Souls", "Armored Core VI",
+  "Monster Hunter World", "Monster Hunter Rise", "Monster Hunter Generations",
+  "Street Fighter V", "Street Fighter 6", "Marvel vs Capcom", "Capcom Fighting Collection",
+  "Dead Rising", "Lost Planet", "Dragon's Dogma 2", "Pragmata", "Kunitsu-Gami",
+  "Mega Man 11", "Mega Man Legacy Collection", "Mega Man Battle Network",
+  "The Witcher", "The Witcher 2", "The Witcher 3", "Cyberpunk 2077", "Gwent",
+  "Thronebreaker", "Metro 2033", "Metro Last Light", "Metro Exodus",
+  "S.T.A.L.K.E.R.", "Cossacks", "Mount and Blade", "Kingdom Come",
+  "Frostpunk", "This War of Mine", "Anomaly", "Beat Cop", "Moonlighter", "Children of Morta",
+  "Indivisible", "Bloodstained", "Shantae", "Shovel Knight", "Axiom Verge", "Blasphemous",
+  "Salt and Sanctuary", "Death's Gambit", "Grime", "Ender Lilies", "Tails of Iron",
+  "Nine Sols", "Bo Path of the Teal Lotus", "Hollow Knight Silksong",
+  "Ori", "Cuphead", "Shovel Knight Pocket Dungeon", "Shovel Knight Dig",
+  "Minecraft Dungeons", "Minecraft Earth", "Minecraft Legends", "Terraria", "Trove",
+  "Roblox", "Fortnite", "Payload", "PUBG", "Call of Duty", "Warzone",
+  "Genshin Impact", "Honkai", "Fortnite", "Free Fire",
+  "SteamWorld Dig", "SteamWorld Dig 2", "SteamWorld Heist", "SteamWorld Quest",
+  "Guacamelee", "Rogue Legacy", "Spelunky", "Downwell", "Enter the Gungeon", "Exit the Gungeon",
+  "Nuclear Throne", "Crypt of the NecroDancer", "NecroDancer", "Rhythm Doctor",
+  "A Hat in Time", "Psychonauts", "Broken Age", "Grim Fandango", "Day of the Tentacle",
+  "Full Throttle", "Monkey Island", "Sam & Max", "Thimbleweed Park", "Return to Monkey Island",
+  "Deponia", "Edna", "Runaway", "Syberia", "Broken Sword", "Gabriel Knight",
+  "Myst", "Riven", "The 7th Guest", "The Witness", "Talos Principle", "Antichamber",
+  "Superliminal", "Manifold Garden", "Moncage", "Gorogoa", "Florence", "Journey",
+  "Flower", "Flow", "Sky: Children of the Light", "Abzu", "Gris", "The Artful Escape",
+  "Sayonara Wild Hearts", "Thumper", "Tetris Effect", "Rez Infinite", "Beat Saber",
+  "Moss", "Moss Book II", "I Expect You to Die", "Keep Talking and Nobody Explodes",
+  "Job Simulator", "Vacation Simulator", "Superhot", "SUPERHOT", "Pistol Whip",
+  "Eleven Table Tennis", "Walkabout Mini Golf", "Townsmen VR", "Demeo",
+  "Bridge Constructor", "Poly Bridge", "Besiege", "Turmoil", "Opus Magnum",
+  "SpaceChem", "Infinifactory", "TIS-100", "Shenzhen IO", "Exapunks",
+  "Antimatter Dimensions", "Cookie Clicker", "Clicker Heroes", "AdVenture Capitalist",
+  "Melvor Idle", "Idle Champions", "NGU Idle", "Torn", "Mythic Manor",
+  "Warframe", "Destiny", "Destiny 2", "Path of Exile", "Diablo", "Diablo Immortal",
+  "Warcraft", "World of Warcraft", "Hearthstone", "StarCraft", "Overwatch",
+  "League of Legends", "Valorant", "Legends of Runeterra", "Teamfight Tactics",
+  "Dota Underlords", "Artifact", "CS", "CS2",
+  "Brawlhalla", "Rivals of Aether", "Smash", "MultiVersus", "Nickelodeon All-Star Brawl",
+  "Skullgirls", "Them's Fightin' Herds", "Divekick", "Footsies", "Street Fighter",
+  "Mortal Kombat", "Injustice", "Killer Instinct", "Dragon Ball FighterZ",
+  "Guilty Gear Strive", "BlazBlue Entropy Effect", "Under Night In-Birth",
+  "Granblue Fantasy Versus", "Persona 4 Arena", "Melty Blood",
+  "Ace Attorney Trilogy", "Apollo Justice Trilogy", "Great Ace Attorney", "Ghost Trick",
+  "Zero Escape", "Danganronpa", "Steins Gate", "Chaos Child", "Muv-Luv",
+  "Clannad", "Kanon", "Air", "Little Busters", "Summer Pockets", "Planetarian",
+  "Tsukihime", "Fate Stay Night", "Witch on the Holy Night", "Mahoyo",
+  "Coffee Talk", "VA-11 Hall-A", "Red Strings Club", "Neo Cab", "Hypnospace Outlaw",
+  "Papers Please", "Return of the Obra Dinn", "Case of the Golden Idol",
+  "Her Story", "Telling Lies", "Immortality", "Erica", "Late Shift",
+  "Thimbleweed", "Unavowed", "Wadjet Eye", "Blackwell", "Gemini Rue", "Resonance",
+  "Shardlight", "Technobabylon", "Primordia", "The Blackwell Epiphany",
+  "Beneath a Steel Sky", "Loom", "Zak McKracken", "Maniac Mansion",
+  "Commander Keen", "Duke Nukem", "Shadow Warrior", "Blood", "Postal",
+  "Serious Sam", "Painkiller", "Croteam", "Talos Principle 2",
+  "Worms", "Lemmings", "Cannon Fodder", "Sensible Soccer", "Alien Breed",
+  "Speedball", "Chaos Engine", "Beneath a Steel Sky",
+  "Elite", "Frontier", "Elite Dangerous", "EVE Echoes", "EVE Online",
+  "Homeworld", "Company of Heroes", "Warhammer 40,000", "Dawn of War",
+  "Battlefleet Gothic", "Space Hulk", "Blood Bowl", "Necromunda",
+  "Xenoblade", "Octopath Traveler", "Bravely Default", "Triangle Strategy",
+  "Live a Live", "Harvestella", "Various Daylife", "Diofield Chronicle",
+  "Star Ocean Second Story R", "Valkyrie Elysium", "Tactics Ogre", "Ogre Battle",
+  "Final Fantasy Tactics Advance", "Final Fantasy Crystal Chronicles",
+  "Kingdom Hearts", "Kingdom Hearts Union", "Theatrhythm", "Dissidia",
+  "World of Final Fantasy", "Final Fantasy VII Ever Crisis", "Crisis Core",
+  "Parasite Eve", "Ehrgeiz", "Tobal", "Bushido Blade", "Xenogears", "Chrono Trigger",
+  "Secret of Evermore", "Illusion of Gaia", "Terranigma", "Soul Blazer",
+  "ActRaiser", "Robotrek", "E.V.O.", "Quintet",
+  "Ys Origin", "Ys I", "Ys II", "Ys Chronicles", "Ys Memoire", "Ys VIII",
+  "Trails in the Sky", "Trails of Cold Steel", "Trails from Zero", "Trails to Azure",
+  "The Legend of Heroes", "Tokyo Xanadu", "Gurumin", "Zwei The Arges Adventure",
+  "Xanadu Next", "Brandish", "Sorcerian", "Dragon Slayer",
+  "Disgaea 1", "Disgaea 4", "Disgaea 5", "Disgaea 6", "Disgaea 7", "Prinny",
+  "La Pucelle", "Makai Kingdom", "Phantom Brave", "Rhapsody",
+  "Danganronpa V3", "Danganronpa 2", "Ultra Despair", "Rain Code",
+  "Ace Combat", "Katamari", "Mr Driller", "Taiko", "Soulcalibur", "Tekken 7",
+  "Dragon Ball Xenoverse 2", "Dragon Ball Legends", "One Piece Bounty Rush",
+  "Naruto Shippuden", "Bleach", "Jujutsu Kaisen", "Demon Slayer Hinokami",
+  "Sword Art Online Integral Factor", "Sword Art Online Alicization",
+  "Tales of Crestoria", "Tales of Luminaria", "Tales of Arise",
+  "God Eater", "Code Vein", "Scarlet Nexus", "The Idolmaster", "Gundam",
+  "Super Robot Wars", "SD Gundam", "Digimon Story", "Digimon Survive",
+  "My Hero Academia", "Black Clover", "Fairy Tail", "Seven Deadly Sins",
+  "Fire Emblem", "Advance Wars", "Mario Kart", "Super Mario", "Zelda",
+  "Pokemon", "Animal Crossing", "Splatoon", "Metroid", "Kirby", "Donkey Kong",
+  "Xenoblade Chronicles", "Pikmin", "Luigi's Mansion", "Captain Toad",
+  "Punch-Out", "Star Fox", "F-Zero", "EarthBound", "Mother",
+  "Baldur's Gate 3", "Divinity Original Sin", "Pillars of Eternity II",
+  "Pathfinder Kingmaker", "Neverwinter Nights 2", "Icewind Dale II",
+  "Star Wars KOTOR", "Star Wars KOTOR II", "Star Wars Galaxy of Heroes",
+  "Mass Effect", "Dragon Age Origins", "Jade Empire", "Star Wars Jedi",
+  "Knights of the Old Republic", "Republic Commando", "Empire at War",
+  "Age of Empires", "Age of Mythology", "Rise of Nations", "Halo", "Gears of War",
+  "Forza", "Sea of Thieves", "State of Decay", "Grounded", "Pentiment",
+  "Battletoads", "Killer Instinct", "Ori", "Crackdown", "Sunset Overdrive",
+  "Quantum Break", "Alan Wake", "Control", "Max Payne", "Deathloop",
+  "Dishonored", "Prey", "Fallout 4", "Fallout 3", "Fallout New Vegas", "Skyrim",
+  "Oblivion", "Morrowind", "Quake", "Doom", "Rage 2", "Wolfenstein II",
+  "The Evil Within 2", "Ghostwire Tokyo", "Hi-Fi Rush", "Redfall", "Starfield",
+  "Indiana Jones", "MachineGames", "id Software", "Arkane",
+  "Crysis", "Far Cry 3", "Assassin's Creed IV", "Assassin's Creed Unity",
+  "Assassin's Creed Odyssey", "Assassin's Creed Origins", "Assassin's Creed Valhalla",
+  "Watch Dogs 2", "Rainbow Six Siege", "Ghost Recon Wildlands", "The Division 2",
+  "Anno 1800", "The Settlers", "Might and Magic X", "Heroes of Might and Magic III",
+  "Splinter Cell Blacklist", "Rayman Legends", "Rayman Origins", "Child of Light",
+  "Valiant Hearts", "Grow Home", "Grow Up", "Trials Fusion", "Trackmania Turbo",
+  "Just Dance Now", "Rabbids Big Bang", "Hungry Shark", "Assassin's Creed Identity",
+  "Assassin's Creed Pirates", "Assassin's Creed Rebellion", "For Honors",
+  "Tom Clancy", "Prince of Persia Sands of Time", "Prince of Persia Warrior Within",
+  "Prince of Persia Two Thrones", "Prince of Persia 2008", "The Forgotten Sands",
+  "Ghost Recon Shadow Wars", "Splinter Cell Conviction", "Splinter Cell Chaos Theory",
+  "Beyond Good and Evil", "ZombiU", "From Dust", "Outland", "Babel",
+  "I Am Alive", "Blacklist", "Trials Evolution",
+];
+
+// =====================================================================
+// helpers
+// =====================================================================
+async function pool(items, concurrency, delayMs, worker) {
+  let next = 0;
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (true) {
+      const i = next++;
+      if (i >= items.length) return;
+      try { await worker(items[i], i); } catch (e) { console.error("worker err", items[i], e?.message); }
+      if (delayMs) await sleep(delayMs);
+    }
+  });
+  await Promise.all(runners);
 }
 
-/** CheapShark 的 Steam 交易接口顺带给出 Steam 评价：文字档位 / 好评率 / 评测数（与商店页英文口径一致）。 */
-async function steamReview(appid) {
-  const url = `https://www.cheapshark.com/api/1.0/deals?steamAppID=${appid}&storeID=1`;
+const cleanText = (s) =>
+  String(s ?? "")
+    .replace(/[™®©℠]/g, " ") // before NFKD: NFKD would spell them out as "TM"/"R"/"(C)"
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[’'`´]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/\b(netflix|nflx|apple arcade|mobile|ios|ipados|hd)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+const NOISE = new Set([
+  "the", "a", "an", "of", "and", "to", "in", "on", "for", "edition", "deluxe", "definitive",
+  "remastered", "remaster", "remake", "anniversary", "special", "goty", "complete", "ultimate",
+  "gold", "premium", "enhanced", "redux", "free", "lite", "game", "apple", "arcade", "plus",
+  "old", "ver", "version",
+]);
+const tokens = (s) => cleanText(s).split(" ").filter((t) => t && !NOISE.has(t));
+
+function nameSim(a, b) {
+  const ta = tokens(a), tb = tokens(b);
+  if (!ta.length || !tb.length) return 0;
+  const ja = ta.join(" "), jb = tb.join(" ");
+  if (ja === jb) return 1;
+  // ordered prefix ("steamworld dig" vs "steamworld dig 2" → NOT a prefix because extra token differs; handled by subset below)
+  const sa = new Set(ta), sb = new Set(tb);
+  const inter = [...sa].filter((t) => sb.has(t)).length;
+  const union = new Set([...sa, ...sb]).size;
+  const jac = inter / union;
+  const shorter = ta.length <= tb.length ? ja : jb;
+  const longer = ta.length <= tb.length ? jb : ja;
+  // suffix/prefix qualifier: "bully" ⊂ "bully scholarship" but NOT "doom" ⊂ "doom eternal"? allow only if extra tokens look like subtitles? keep strict:
+  if (jac >= 0.8) return 0.8 + 0.2 * jac;
+  // one extra trailing token typical of subtitle-less iOS names ("hades" vs "hades ii" must NOT match)
+  if (longer.startsWith(shorter + " ") && longer.slice(shorter.length).trim().split(" ").length <= 2 && jac >= 0.6) return 0.74;
+  return jac * 0.7;
+}
+
+const JUNK_STEAM = /(soundtrack|original score|demo\b|playtest|server\b|dedicated|wallpaper|artbook|art book|season pass|upgrade|dlc\b|pack\b|bundle\b|vr\b|benchmark|sdk|editor|creator|companion)/i;
+
+// =====================================================================
+// STAGE 1 — harvest App Store software
+// =====================================================================
+const APPS_FILE = "apps.json";
+const itunesCache = loadJson("itunes-cache.json", {});
+let itunesDirty = 0;
+let itunesCacheHits = 0;
+const saveItunes = () => { itunesDirty = 0; saveJson("itunes-cache.json", itunesCache); };
+
+async function itunes(pathAndQuery) {
+  if (itunesCache[pathAndQuery]) { itunesCacheHits++; return itunesCache[pathAndQuery]; }
+  const url = "https://itunes.apple.com/" + pathAndQuery;
+  let data;
   try {
-    const data = JSON.parse(await fetchText(url, { timeout: 20000, headers: { "User-Agent": CHEAP_UA } }));
-    const d = Array.isArray(data) ? data[0] : null;
-    if (!d || !d.steamRatingText || d.steamRatingText === "No user reviews") return null;
-    const pct = Number(String(d.steamRatingPercent ?? "").replace(/[^\d.]/g, ""));
-    const count = Number(String(d.steamRatingCount ?? "").replace(/[^\d]/g, ""));
-    return {
-      desc: String(d.steamRatingText).trim(),
-      pct: Number.isFinite(pct) ? Math.round(pct) : null,
-      count: Number.isFinite(count) ? count : null,
-    };
-  } catch {
-    return null;
+    data = await getJson(url, { retries: 0, timeout: 12000 });
+  } catch (e) {
+    if (/HTTP 403|HTTP 429/.test(e.message)) { await sleep(2500); data = await getJson(url, { retries: 0, timeout: 12000 }); }
+    else throw e;
   }
+  itunesCache[pathAndQuery] = data;
+  if (++itunesDirty >= 10) saveItunes();
+  return data;
 }
 
-async function steamApp(appid) {
-  const url = `https://store.steampowered.com/api/appdetails?appids=${appid}&cc=us&l=english`;
-  const data = JSON.parse(await fetchText(url, { timeout: 25000 }));
-  const entry = data?.[String(appid)];
-  if (!entry?.success) return null;
-  return entry.data;
+const slimApp = (x) => ({
+  trackId: x.trackId,
+  trackName: x.trackName,
+  artistName: x.artistName,
+  sellerName: x.sellerName ?? x.artistName ?? null,
+  artistId: x.artistId ?? null,
+  releaseDate: x.releaseDate ?? null,
+  price: x.price ?? null,
+  formattedPrice: x.formattedPrice ?? null,
+  currency: x.currency ?? null,
+  artworkUrl100: x.artworkUrl100 ?? x.artworkUrl60 ?? null,
+  averageUserRating: x.averageUserRating ?? null,
+  userRatingCount: x.userRatingCount ?? null,
+  primaryGenreName: x.primaryGenreName ?? null,
+  kind: x.kind ?? null,
+  supportedDevices: Array.isArray(x.supportedDevices) ? x.supportedDevices.slice(0, 40) : null,
+});
+
+// iTunes Search/Lookup also returns Mac App Store listings (kind "mac-software").
+// Only native iPhone / iPad apps count as iOS ports.
+const isIosApp = (a) => a.kind === "software" && (!a.supportedDevices || a.supportedDevices.some((d) => /^(iPhone|iPad)/.test(d)));
+
+async function harvest() {
+  console.log("[harvest] artist discovery …");
+  const apps = new Map();
+  const artists = new Map(); // artistId -> name
+  for (const name of [...new Set(ARTISTS)]) {
+    try {
+      const h0 = itunesCacheHits;
+      const j = await itunes(`search?term=${encodeURIComponent(name)}&entity=software&attribute=softwareDeveloper&limit=50&country=us`);
+      const want = cleanText(name).split(" ").filter((t) => t && !["inc", "ltd", "llc", "corporation", "corp", "co", "games", "software", "interactive", "entertainment", "studios", "studio", "media", "digital", "the"].includes(t));
+      for (const r of j.results ?? []) {
+        const an = cleanText(r.artistName);
+        if (want.length && want.every((t) => an.split(" ").includes(t))) artists.set(r.artistId, r.artistName);
+      }
+      if (h0 === itunesCacheHits) await sleep(280);
+    } catch (e) { console.log("  artist search fail", name, e?.message); await sleep(280); }
+  }
+  console.log("[harvest] artists found:", artists.size);
+  for (const [id, name] of artists) {
+    try {
+      const h0 = itunesCacheHits;
+      const j = await itunes(`lookup?id=${id}&entity=software&country=us&limit=200`);
+      if (h0 === itunesCacheHits) await sleep(240);
+      for (const r of j.results ?? []) {
+        if (r.wrapperType === "software" && r.trackId) apps.set(r.trackId, slimApp(r));
+      }
+    } catch (e) { console.log("  artist lookup fail", name, e?.message); await sleep(240); }
+  }
+  console.log("[harvest] after artist lookups:", apps.size);
+
+  const titles = [...new Set(TITLES)];
+  let done = 0;
+  for (const t of titles) {
+    try {
+      const h0 = itunesCacheHits;
+      const j = await itunes(`search?term=${encodeURIComponent(t)}&entity=software&limit=10&country=us`);
+      if (h0 === itunesCacheHits) await sleep(240);
+      for (const r of j.results ?? []) {
+        if (r.trackId && r.artworkUrl100) apps.set(r.trackId, slimApp(r));
+      }
+    } catch (e) { console.log("  title search fail", t, e?.message); await sleep(1500); }
+    if (++done % 100 === 0) console.log("[harvest] titles", done, "/", titles.length, "apps", apps.size);
+  }
+
+  // seeds' iOS apps (in case the app is delisted from search but still resolvable via lookup)
+  for (const seed of SEEDS) {
+    if (apps.has(seed.trackId)) continue;
+    try {
+      const j = await itunes(`lookup?id=${seed.trackId}&country=us`);
+      const r = (j.results ?? [])[0];
+      if (r?.trackId) apps.set(r.trackId, slimApp(r));
+    } catch { /* ignore */ }
+    if (seed.trackId && !itunesCache[`lookup?id=${seed.trackId}&country=us`]) await sleep(200);
+  }
+
+  saveItunes();
+  saveJson(APPS_FILE, { at: Date.now(), apps: [...apps.values()] });
+  console.log("[harvest] total iOS apps:", apps.size);
 }
 
-async function itunesSearch(term, country = "us", limit = 12) {
-  const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${country}&entity=software&limit=${limit}`;
-  const data = JSON.parse(await fetchText(url, { timeout: 20000 }));
-  return Array.isArray(data.results) ? data.results : [];
-}
-async function itunesLookup(id, country) {
-  const url = `https://itunes.apple.com/lookup?id=${id}&country=${country}`;
-  const data = JSON.parse(await fetchText(url, { timeout: 20000 }));
-  return Array.isArray(data.results) ? data.results[0] ?? null : null;
+// =====================================================================
+// STAGE 2 — match iOS app ↔ Steam AppID
+// =====================================================================
+const searchCache = loadJson("cheapsearch.json", {});
+const steamCache = loadJson("steam-appdetails.json", {});
+const reviewCache = loadJson("cheapreviews.json", {});
+
+let csNextSlot = 0;
+async function csThrottle() {
+  const now = Date.now();
+  const at = Math.max(now, csNextSlot);
+  csNextSlot = at + 2000; // ≈0.7 req/s — CheapShark throttles bursts (10 req / 10 s) and 429s easily
+  if (at > now) await sleep(at - now);
 }
 
-function dateIso(s) {
+async function cheapSharkGames(title) {
+  const key = cleanText(title);
+  if (Object.prototype.hasOwnProperty.call(searchCache, key)) return searchCache[key];
+  if (SKIP_NEW_SEARCH) return null; // finish a build from what is already cached
+  let out = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await csThrottle();
+    try {
+      const j = await getJson(`https://www.cheapshark.com/api/1.0/games?title=${encodeURIComponent(title)}&limit=25`, {
+        headers: { "User-Agent": CHEAP_UA }, retries: 0, timeout: 12000,
+      });
+      if (Array.isArray(j)) out = j.map((x) => ({ appid: Number(x.steamAppID), title: String(x.external ?? "") })).filter((x) => x.appid);
+      searchCache[key] = out;
+      saveJson("cheapsearch.json", searchCache);
+      return out;
+    } catch (e) {
+      if (/HTTP 429/.test(e.message)) { await sleep(2500 + attempt * 2000); continue; }
+      if (/HTTP 40[0-9]/.test(e.message)) { searchCache[key] = []; saveJson("cheapsearch.json", searchCache); return []; }
+      await sleep(1000);
+    }
+  }
+  console.log("  cheapsearch failed after retries:", title);
+  return null; // do not cache
+}
+
+async function steamDetails(appids) {
+  // Steam's appdetails endpoint rejects multi-id batches (HTTP 400); fetch one AppID per request.
+  const missing = [...new Set(appids)].filter((id) => !(id in steamCache));
+  await pool(missing, 6, 60, async (id) => {
+    try {
+      const j = await getJson(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`, { retries: 2, timeout: 15000 });
+      const r = j?.[String(id)];
+      if (r) steamCache[id] = r.success ? r.data : null; // only cache definitive answers (success / not-a-game)
+    } catch (e) { /* transient — leave uncached for next run */ }
+    saveJson("steam-appdetails.json", steamCache);
+  });
+  return appids.map((id) => steamCache[id] ?? null);
+}
+
+let csReviewSlot = 0;
+async function csReviewThrottle() {
+  const now = Date.now();
+  const at = Math.max(now, csReviewSlot);
+  csReviewSlot = at + 3200; // gentle pace: deals endpoint gets throttled fast
+  if (at > now) await sleep(at - now);
+}
+
+async function cheapReviews(appid) {
+  if (appid in reviewCache) return reviewCache[appid];
+  if (SKIP_NEW_REVIEWS) return null; // snapshot from cached reviews only
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await csReviewThrottle();
+    try {
+      const j = await getJson(`https://www.cheapshark.com/api/1.0/deals?steamAppID=${appid}&storeID=1`, {
+        headers: { "User-Agent": CHEAP_UA }, retries: 0, timeout: 9000,
+      });
+      let out = null;
+      const d = Array.isArray(j) ? j[0] : null;
+      if (d && d.steamRatingText && d.steamRatingText !== "No user reviews") {
+        const pct = Number(String(d.steamRatingPercent ?? "").replace(/[^\d.]/g, ""));
+        const count = Number(String(d.steamRatingCount ?? "").replace(/[^\d]/g, ""));
+        out = { desc: String(d.steamRatingText).trim(), pct: Number.isFinite(pct) ? Math.round(pct) : null, count: Number.isFinite(count) ? count : null };
+      }
+      reviewCache[appid] = out;
+      saveJson("cheapreviews.json", reviewCache);
+      return out;
+    } catch (e) {
+      if (/HTTP 429/.test(e.message)) { await sleep(20000 + attempt * 15000); continue; }
+      if (/HTTP 40[0-9]/.test(e.message)) { reviewCache[appid] = null; saveJson("cheapreviews.json", reviewCache); return null; }
+      await sleep(800);
+    }
+  }
+  console.log("  review fetch failed:", appid);
+  return null; // not cached → retried next run
+}
+
+const toIsoDate = (s) => {
   if (!s) return null;
-  const t = Date.parse(s.length <= 12 ? `${s} UTC` : s);
-  if (!Number.isFinite(t)) return null;
-  return new Date(t).toISOString().slice(0, 10);
+  const t = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + "T00:00:00Z" : s);
+  return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : null;
+};
+
+function pickPcFirst(steam, iosRelease) {
+  const sr = toIsoDate(steam?.release_date?.date ?? "");
+  const ir = toIsoDate(String(iosRelease ?? "").slice(0, 10));
+  if (!sr) return { ok: false, why: "no-steam-date" };
+  if (!ir) return { ok: true, sr, ir: null };
+  const diffDays = (Date.parse(ir) - Date.parse(sr)) / 86400000;
+  // iOS release must not precede the PC release by more than ~5 months (mobile-first / simultaneous apps)
+  if (diffDays < -150) return { ok: false, why: `mobile-first (PC ${sr} vs iOS ${ir})` };
+  return { ok: true, sr, ir };
 }
 
-function pickSteam(rows, cand) {
-  const want = norm(cand.steamName ?? cand.q);
-  const scored = rows.map((r) => {
-    const n = norm(r.title);
-    let score = 0;
-    if (n === want) score += 100;
-    else if (n.startsWith(want) && n.length <= want.length + 12) score += 60;
-    else if (want.startsWith(n) && want.length <= n.length + 12) score += 40;
-    else {
-      const wt = new Set(want.split(" "));
-      const hit = n.split(" ").filter((t) => wt.has(t)).length;
-      score += Math.round((hit / Math.max(1, wt.size)) * 25);
-    }
-    if (r.review?.desc === "Overwhelmingly Negative" || r.review?.desc === "Very Negative") score -= 5;
-    return { r, score };
-  });
-  scored.sort((a, b) => b.score - a.score);
-  return scored;
-}
+// =====================================================================
+// STAGE 3/4 — build snapshot
+// =====================================================================
+const GENRE_ZH = { Action: "动作", Adventure: "冒险", "Role-Playing": "角色扮演", RPG: "角色扮演", Strategy: "策略", Simulation: "模拟", Indie: "独立", Casual: "休闲", Racing: "竞速", Sports: "体育", "Massively Multiplayer": "大型多人在线", "Early Access": "抢先体验", "Free to Play": "免费" };
+const REVIEW_ZH = { "Overwhelmingly Positive": "好评如潮", "Very Positive": "特别好评", Positive: "好评", "Mostly Positive": "多半好评", Mixed: "褒贬不一", "Mostly Negative": "多半差评", Negative: "差评", "Very Negative": "特别差评", "Overwhelmingly Negative": "差评如潮", "No user reviews": "暂无评测" };
+const PUBLISHER_BADGES = [
+  [/ubisoft|gameloft/i, "育碧"],
+  [/electronic arts|\bea\b/i, "EA"],
+  [/rockstar/i, "Rockstar"],
+  [/\b2k\b|take-two/i, "2K"],
+  [/capcom/i, "Capcom"],
+  [/\bsega\b/i, "SEGA"],
+  [/square enix|taito|eidos/i, "Square Enix"],
+  [/bandai namco/i, "万代南梦宫"],
+];
+const iconUrlOf = (a) => String(a.artworkUrl100 ?? "").replace(/\/\d+x\d+bb\.(jpg|png|webp)$/i, "/200x200bb.$1") || null;
 
-function pickApp(rows, cand, steam) {
-  const wantNorm = norm(cand.appName ?? cand.q);
-  const wantTokens = new Set(norm(cand.appName ?? cand.q).split(" ").filter((t) => t.length >= 2));
-  const sellerNorms = [steam?.developers?.[0], steam?.publishers?.[0], steam?.name]
-    .filter(Boolean)
-    .map(norm);
-  const scored = rows.map((r) => {
-    const name = String(r.trackName ?? "");
-    const n = norm(name.replace(/^playdead's\s+/i, ""));
-    let score = 0;
-    if (n === wantNorm) score += 100;
-    else if (n.startsWith(wantNorm + " ") || n.includes(" " + wantNorm + " ") || n.endsWith(" " + wantNorm)) score += 60;
-    else if (wantNorm && wantNorm.includes(n) && n.length >= 4) score += 45;
-    else {
-      const hit = n.split(" ").filter((t) => wantTokens.has(t)).length;
-      if (hit) score += Math.round((hit / Math.max(1, wantTokens.size)) * 30);
-    }
-    const seller = norm(r.sellerName);
-    if (seller && sellerNorms.some((s) => s && (s.includes(seller) || seller.includes(s)) && seller.length >= 4)) score += 60;
-    else {
-      // token-level publisher/developer overlap ("Playdigious" vs "Playdigious SAS")
-      const st = new Set(sellerNorms.flatMap((s) => s.split(" ")));
-      const hits = seller.split(" ").filter((t) => t.length >= 4 && st.has(t)).length;
-      if (hits) score += 25;
-    }
-    if (/soundtrack|wallpaper|guide|wiki|companion|assistant/i.test(name)) score -= 200;
-    if (name.trim().endsWith("+")) score -= 35; // Apple Arcade variant, prefer the normal release
-    if (/netflix/i.test(name)) score -= 25;
-    score += Number(r.price) > 0 ? 8 : 0;
-    score += Math.min(8, Math.log10(Number(r.userRatingCount) || 1));
-    return { r, score };
-  });
-  scored.sort((a, b) => b.score - a.score);
-  return scored;
+function rankApp(a) {
+  let s = 0;
+  if (seedByTrack.has(a.trackId)) s += 1000;
+  if (!/netflix/i.test(`${a.sellerName} ${a.artistName} ${a.trackName}`)) s += 50;
+  if ((a.price ?? 0) > 0) s += 20;
+  if ((a.userRatingCount ?? 0) > 500) s += 10;
+  s += Math.min(9, Math.log10((a.userRatingCount ?? 0) + 1));
+  return s;
 }
+const seedByTrack = new Map(SEEDS.map((s) => [s.trackId, s]));
+const seedBySteam = new Map(SEEDS.map((s) => [s.steamAppId, s]));
 
-/** 同名的 App Store 版本可能有多个（普通版 / Apple Arcade / Netflix），保留全部交给人工核对 */
-async function processCandidate(cand) {
-  const out = { cand, steam: null, app: null, cn: null, notes: [] };
-  // 1. Steam：CheapShark 按名搜索 → appid；Steam appdetails 取开发商/类型；CheapShark 取评价
-  let appid = cand.forceSteamId ?? null;
-  if (!appid) {
-    const rows = await steamSearch(cand.q);
-    const ranked = pickSteam(rows, cand);
-    const picked = ranked[0]?.r;
-    out.steamCandidates = ranked.slice(0, 4).map((x) => ({ appid: x.r.appid, title: x.r.title, score: x.score }));
-    if (!picked || ranked[0].score < 35) {
-      out.notes.push(`steam-unmatched (top: ${ranked.slice(0, 3).map((x) => `${x.r.title}(${x.r.appid},${x.score})`).join(", ")})`);
-      return out;
-    }
-    appid = picked.appid;
-  }
-  const detail = await steamApp(appid);
-  if (!detail || detail.type !== "game") {
-    out.notes.push(`steam-appdetails-failed ${appid}`);
-    return out;
-  }
-  const review = await steamReview(appid);
-  out.steam = {
-    appid,
-    name: detail.name,
-    developers: detail.developers ?? [],
-    publishers: detail.publishers ?? [],
-    genres: (detail.genres ?? []).map((g) => g.description),
-    releaseDate: dateIso(detail.release_date?.date ?? null),
-    comingSoon: !!detail.release_date?.coming_soon,
-    headerUrl: detail.header_image ?? null,
-    review,
-    priceUs: detail.price_overview?.final_formatted ?? null,
-    isFree: !!detail.is_free,
-    platforms: (detail.platforms ?? {}),
-    recommendations: detail.recommendations?.total ?? null,
-    shortDescription: detail.short_description ?? null,
+function makeGame(app, steam, review) {
+  const genres = (steam.genres ?? []).map((g) => GENRE_ZH[g.description]).filter(Boolean);
+  const primary = genres.find((g) => !["独立", "抢先体验", "免费"].includes(g)) ?? genres[0] ?? null;
+  const blob = `${(steam.developers ?? []).join(" ")} ${(steam.publishers ?? []).join(" ")}`;
+  const platforms = ["Steam"];
+  for (const [re, label] of PUBLISHER_BADGES) if (re.test(blob) && !platforms.includes(label)) platforms.push(label);
+  return {
+    trackId: app.trackId,
+    name: app.trackName,
+    nameUs: app.trackName,
+    iconUrl: iconUrlOf(app),
+    steamAppId: steam.steam_appid,
+    steamName: steam.name,
+    developer: steam.developers?.[0] ?? null,
+    publisher: steam.publishers?.[0] ?? null,
+    genres,
+    genre: primary,
+    platforms,
+    steamReviewLabel: review ? (REVIEW_ZH[review.desc] ?? review.desc) : null,
+    steamReviewDesc: review?.desc ?? null,
+    steamPositivePct: review?.pct ?? null,
+    steamReviewCount: review?.count ?? null,
+    steamPriceUs: steam.price_overview?.final_formatted ?? null,
+    steamReleaseDate: toIsoDate(steam.release_date?.date ?? ""),
+    iosReleaseDate: String(app.releaseDate ?? "").slice(0, 10) || null,
+    alternatives: [],
+    netflix: /netflix/i.test(`${app.sellerName ?? ""} ${app.artistName ?? ""} ${app.trackName ?? ""}`),
   };
-  // 2. App Store
-  if (cand.forceTrackId) {
-    out.app = await itunesLookup(cand.forceTrackId, "us");
-  } else {
-    const apps = await itunesSearch(cand.appTerm ?? cand.q);
-    await sleep(400);
-    const appRanked = pickApp(apps, cand, detail);
-    out.appCandidates = appRanked.slice(0, 6).map((x) => ({
-      trackId: x.r.trackId, name: x.r.trackName, seller: x.r.sellerName, price: x.r.formattedPrice, score: x.score,
-    }));
-    const top = appRanked[0];
-    if (!top || top.score < 50) {
-      out.notes.push(`app-unmatched (top: ${out.appCandidates.slice(0, 3).map((x) => `${x.name}(${x.score})`).join(", ")})`);
-      return out;
-    }
-    out.app = top.r;
-  }
-  if (!out.app) {
-    out.notes.push("app-lookup-empty");
-    return out;
-  }
-  out.cn = await itunesLookup(out.app.trackId, "cn");
-  await sleep(300);
-  return out;
 }
 
-async function main() {
-  const list = ONLY
-    ? CANDIDATES.filter((c) => ONLY.some((o) => norm(c.q).includes(o) || (c.appName ?? "").toLowerCase().includes(o)))
-    : CANDIDATES;
-  console.log(`candidates: ${list.length}${ONLY ? " (only mode, no write)" : ""}`);
-  const report = [];
-  const results = [];
-  const CONCURRENCY = 2;
-  let idx = 0;
-  async function worker() {
-    while (idx < list.length) {
-      const i = idx++;
-      const cand = list[i];
-      try {
-        const r = await processCandidate(cand);
-        results[i] = r;
-        const ok = r.steam && r.app;
-        console.log(`[${i + 1}/${list.length}] ${ok ? "OK " : "!! "}${cand.q} → steam:${r.steam?.name ?? "-"}(${r.steam?.appid ?? "-"}) app:${r.app?.trackName ?? "-"}(${r.app?.trackId ?? "-"})${r.notes.length ? " | " + r.notes.join("; ") : ""}`);
-      } catch (e) {
-        results[i] = { cand, steam: null, app: null, notes: [`error: ${e?.message ?? e}`] };
-        console.log(`[${i + 1}/${list.length}] ERR ${cand.q}: ${e?.message ?? e}`);
+async function build() {
+  const { apps: pool0 } = loadJson(APPS_FILE, { apps: [] });
+  if (!pool0.length) throw new Error("no harvested apps; run --stage=harvest first");
+  // App Store games only (plus hand-verified seeds even if categorised elsewhere)
+  const allGames = pool0.filter((a) => a.primaryGenreName === "Games" || seedByTrack.has(a.trackId));
+  // Pre-filter to plausible PC ports: paid titles, Netflix games, or apps from the PC publishers we enumerate.
+  const skipTok = new Set(["inc", "ltd", "llc", "corporation", "corp", "co", "games", "software", "interactive", "entertainment", "studios", "studio", "media", "digital", "the"]);
+  const artistWants = [...new Set(ARTISTS)].map((n) => cleanText(n).split(" ").filter((t) => t && !skipTok.has(t))).filter((w) => w.length);
+  const isPcArtist = (an) => {
+    const at = new Set(cleanText(an).split(" "));
+    return artistWants.some((w) => w.every((t) => at.has(t)));
+  };
+  const apps = allGames.filter((a) => isIosApp(a)).filter((a) =>
+    seedByTrack.has(a.trackId) || (a.price ?? 0) > 0 || /netflix/i.test(`${a.sellerName ?? ""} ${a.artistName ?? ""} ${a.trackName ?? ""}`) || isPcArtist(a.artistName ?? ""),
+  );
+  console.log("[build] iOS apps in pool:", pool0.length, "→ games:", allGames.length, "→ PC-plausible:", apps.length);
+
+  // group duplicate store listings (original / NETFLIX / deluxe …) by cleaned title
+  const groups = new Map();
+  for (const a of apps) {
+    const k = cleanText(a.trackName);
+    if (!k) continue;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(a);
+  }
+  let reps = [...groups.values()].map((arr) => arr.slice().sort((x, y) => rankApp(y) - rankApp(x))[0]);
+  if (ONLY) reps = reps.filter((a) => ONLY.some((t) => cleanText(a.trackName).includes(t)));
+  console.log("[build] unique title groups:", reps.length, ONLY ? `(filtered to ${ONLY.join(",")})` : "");
+
+  // ---- Phase A: CheapShark title lookups (cheap, parallel) ----
+  const pending = [];
+  const rejects = [];
+  let matched = 0;
+  await pool(reps, 5, 20, async (app) => {
+    const seed = seedByTrack.get(app.trackId);
+    if (seed) { pending.push({ app, cands: [{ appid: seed.steamAppId, sim: 1, seed: true }] }); return; }
+    if (!app.artworkUrl100) return;
+    let results = await cheapSharkGames(app.trackName);
+    if (results === null) { rejects.push([app.trackName, "cheapshark-error"]); return; }
+    if (!results.length) {
+      const short = app.trackName.split(/\s*[:\-–—]\s*/)[0].trim();
+      if (short && cleanText(short) !== cleanText(app.trackName)) {
+        results = await cheapSharkGames(short);
+        if (results === null) { rejects.push([app.trackName, "cheapshark-error"]); return; }
       }
     }
-  }
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, list.length) }, worker));
+    if (!results.length) { rejects.push([app.trackName, "no-cheapshark-hit"]); return; }
+    const scored = results
+      .map((r) => ({ ...r, sim: nameSim(app.trackName, r.title) }))
+      .filter((r) => r.sim >= 0.78)
+      .sort((a, b) => b.sim - a.sim || a.appid - b.appid);
+    if (!scored.length) { rejects.push([app.trackName, "no-title-match: " + results.slice(0, 3).map((r) => r.title).join(" / ")]); return; }
+    pending.push({ app, cands: scored.slice(0, 4).map((c) => ({ appid: c.appid, sim: c.sim })) });
+    if (++matched % 400 === 0) console.log("[build] title-matched", matched, "pending", pending.length);
+  });
+  console.log("[build] title-matched candidates:", pending.length, "rejected upfront:", rejects.length);
 
-  // report
-  for (const r of results) {
-    report.push(`\n=== ${r.cand.q} ===`);
-    if (r.steam) {
-      report.push(`steam: ${r.steam.name} [${r.steam.appid}] dev=${r.steam.developers.join("/")} pub=${r.steam.publishers.join("/")} genres=${r.steam.genres.join(",")} release=${r.steam.releaseDate} price=${r.steam.priceUs} review=${JSON.stringify(r.steam.review)}`);
-      report.push(`  steam candidates: ${(r.steamCandidates ?? []).map((x) => `${x.title}(${x.appid},${x.score})`).join(" | ")}`);
-    }
-    if (r.appCandidates) {
-      report.push(`  app candidates:\n` + r.appCandidates.map((x) => `    - ${x.name} [${x.trackId}] ${x.seller} ${x.price} (${x.score})`).join("\n"));
-    }
-    report.push(`picked app: ${r.app?.trackName ?? "-"} [${r.app?.trackId ?? "-"}] seller=${r.app?.sellerName ?? "-"} price=${r.app?.formattedPrice ?? "-"} | cn: ${r.cn?.trackName ?? "-"} ${r.cn?.formattedPrice ?? "-"}`);
-    if (r.notes.length) report.push(`notes: ${r.notes.join("; ")}`);
-  }
-  fs.writeFileSync(REPORT_FILE, report.join("\n"));
-  console.log(`report → ${REPORT_FILE}`);
+  // ---- Phase B: Steam appdetails for all candidate AppIDs ----
+  const ids = [...new Set(pending.flatMap((p) => p.cands.map((c) => c.appid)))];
+  console.log("[build] unique steam ids to verify:", ids.length);
+  await steamDetails(ids);
 
-  if (ONLY) return;
+  // ---- Phase C: verify name + PC-first direction ----
+  const accepted = [];
+  for (const p of pending) {
+    let chosen = null;
+    let lastWhy = "";
+    for (const c of p.cands) {
+      if (c.seed) { chosen = { app: p.app, appid: c.appid, sim: 1, seed: true }; break; }
+      const steam = steamCache[c.appid];
+      if (!steam) { lastWhy = "no-steam-data"; continue; }
+      if (JUNK_STEAM.test(steam.name)) { lastWhy = `junk: ${steam.name}`; continue; }
+      const sim2 = nameSim(p.app.trackName, steam.name);
+      if (sim2 < 0.8) { lastWhy = `name mismatch: ${steam.name}`; continue; }
+      const dir = pickPcFirst(steam, p.app.releaseDate);
+      if (!dir.ok) { lastWhy = `${steam.name}: ${dir.why}`; continue; }
+      chosen = { app: p.app, appid: c.appid, sim: sim2, seed: false };
+      break;
+    }
+    if (chosen) accepted.push(chosen); else rejects.push([p.app.trackName, lastWhy || "no-verified-steam"]);
+  }
+  console.log("[build] verified PC-first matches:", accepted.length);
+
+  // ---- dedupe by Steam AppID (keep best iOS listing) ----
+  const bySteam = new Map();
+  for (const c of accepted) {
+    const prev = bySteam.get(c.appid);
+    if (!prev) { bySteam.set(c.appid, c); continue; }
+    const better = c.seed && !prev.seed ? c
+      : prev.seed && !c.seed ? prev
+      : rankApp(c.app) > rankApp(prev.app) ? c : prev;
+    bySteam.set(c.appid, better);
+  }
+  const chosenList = [...bySteam.values()];
+  console.log("[build] unique Steam games:", chosenList.length);
+
+  // ---- reviews (parallel) ----
+  let ri = 0;
+  await pool(chosenList, 4, 0, async (c) => {
+    await cheapReviews(c.appid);
+    if (++ri % 100 === 0) console.log("[build] reviews", ri, "/", chosenList.length);
+  });
 
   const games = [];
-  for (const r of results) {
-    if (!r?.steam || !r?.app) continue;
-    const s = r.steam;
-    const a = r.app;
-    const cn = r.cn;
-    const genres = (s.genres ?? []).map((g) => GENRE_ZH[g]).filter(Boolean);
-    const primary = genres.find((g) => !["独立", "抢先体验", "免费"].includes(g)) ?? genres[0] ?? null;
-    const platforms = ["Steam"];
-    const blob = `${s.developers.join(" ")} ${s.publishers.join(" ")}`.toLowerCase();
-    if (blob.includes("ubisoft")) platforms.push("育碧");
-    if (blob.includes("electronic arts")) platforms.push("EA");
-    for (const p of r.cand.extraPlatforms ?? []) if (!platforms.includes(p)) platforms.push(p);
-    const icon = String(a.artworkUrl100 ?? a.artworkUrl60 ?? "").replace(/\/\d+x\d+bb\.(jpg|png)$/i, "/200x200bb.$1");
-    const apps = [a];
-    const review = s.review;
-    games.push({
-      trackId: a.trackId,
-      name: cn?.trackName || a.trackName,
-      nameUs: a.trackName,
-      iconUrl: icon || null,
-      steamAppId: s.appid,
-      steamName: s.name,
-      developer: s.developers[0] ?? null,
-      publisher: s.publishers[0] ?? null,
-      genres,
-      genre: primary,
-      platforms,
-      steamReviewLabel: review ? REVIEW_ZH[review.desc] ?? review.desc : null,
-      steamReviewDesc: review?.desc ?? null,
-      steamPositivePct: review?.pct ?? null,
-      steamReviewCount: review?.count ?? null,
-      steamPriceUs: s.priceUs,
-      steamReleaseDate: s.releaseDate,
-      iosReleaseDate: String(cn?.releaseDate ?? a.releaseDate ?? "").slice(0, 10) || null,
-      alternatives: apps.filter((x) => x.trackId !== a.trackId).map((x) => x.trackId),
-      netflix: /netflix/i.test(String(a.sellerName ?? "")),
-    });
+  for (const c of chosenList) {
+    const steam = steamCache[c.appid];
+    if (!steam) continue;
+    games.push(makeGame(c.app, steam, reviewCache[c.appid] ?? null));
   }
-  games.sort((x, y) => (y.steamReviewCount ?? 0) - (x.steamReviewCount ?? 0));
+  games.sort((a, b) => (b.steamReviewCount ?? -1) - (a.steamReviewCount ?? -1) || a.name.localeCompare(b.name));
+
   const snapshot = {
     at: Date.now(),
     generatedAt: new Date().toISOString(),
-    source: "Steam 商店搜索/详情 + Apple iTunes Search/Lookup",
+    source: "名录：App Store 开发者全量枚举 + 标题检索，逐条与 Steam 交叉核验（PC 版早于 iOS 版）；评价/价格：Steam appdetails + CheapShark + Apple iTunes Lookup",
     games,
   };
-  fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(snapshot, null, 2));
-  console.log(`wrote ${games.length} games → ${OUT}`);
+  fs.writeFileSync(path.join(CACHE_DIR, "report.txt"), [
+    "ACCEPTED " + games.length,
+    ...games.map((g) => `${g.steamAppId}\t${g.trackId}\t${g.name}\t|\t${g.steamName}\t|\t${g.steamReviewLabel ?? "-"} ${g.steamPositivePct ?? ""} ${g.steamReviewCount ?? ""}\t|\tPC ${g.steamReleaseDate ?? "?"} / iOS ${g.iosReleaseDate ?? "?"}\t|\t${g.developer ?? "?"} / ${g.publisher ?? "?"}\t|\t${g.platforms.join(",")}`),
+    "",
+    "REJECTED " + rejects.length,
+    ...rejects.map(([n, w]) => `${n}\t←\t${w}`),
+  ].join("\n"));
+  console.log("[build] wrote", games.length, "games →", OUT);
+  const noReview = games.filter((g) => !g.steamReviewLabel);
+  console.log("[build] without Steam review:", noReview.length, noReview.slice(0, 20).map((g) => g.name).join(", "));
+  const byPlat = {};
+  for (const g of games) for (const p of g.platforms) byPlat[p] = (byPlat[p] ?? 0) + 1;
+  console.log("[build] platforms:", JSON.stringify(byPlat));
+  console.log("[build] top10:", games.slice(0, 10).map((g) => `${g.name}(${g.steamPositivePct}%/${g.steamReviewCount})`).join(", "));
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+// =====================================================================
+// main
+// =====================================================================
+if (STAGE === "harvest") await harvest();
+else if (STAGE === "build") await build();
+else { await harvest(); await build(); }

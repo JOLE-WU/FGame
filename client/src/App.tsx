@@ -4015,6 +4015,8 @@ function PcPortBoard({
   const [sort, setSort] = useState<PcSortKey>("default");
   const [platform, setPlatform] = useState("全部");
   const [genre, setGenre] = useState("全部");
+  const [showCount, setShowCount] = useState(40);
+  useEffect(() => { setShowCount(40); }, [platform, genre, search, sort]);
   const regionLabel = RANK_REGIONS.find((r) => r.cc === cc)?.label ?? cc.toUpperCase();
   const query = useQuery({
     queryKey: ["pcPortGames", cc],
@@ -4079,7 +4081,7 @@ function PcPortBoard({
         ))}
       </FilterRow>
       <p className="mt-2.5 text-[10px] leading-relaxed text-[var(--dim2)]">
-        收录 Steam / 育碧 / Epic / GOG / EA 等 PC 平台移植到 iOS 的游戏，共 {games.length} 款 · 价格为{regionLabel} App Store 现价（实时核价，10 分钟缓存）· Steam 评价来自 Steam 商店页。
+        收录 Steam / 育碧 / EA 等 PC 平台移植到 iOS 的游戏，共 {games.length} 款（名录按 App Store × Steam 逐条核验：PC 版先于 iOS 版发售）· 价格为{regionLabel} App Store 现价（实时核价，10 分钟缓存）· Steam 评价来自 Steam 商店页。
       </p>
       {query.isPending ? (
         <p className="py-10 text-center text-sm text-[var(--dim)]">正在读取 PC 移植游戏…</p>
@@ -4092,15 +4094,26 @@ function PcPortBoard({
           {shown.length === 0 ? (
             <EmptyNote title="没有匹配的游戏" sub="换个平台、类型或搜索词试试。" />
           ) : (
-            shown.map((g, i) => (
-              <PcPortRow
-                key={g.trackId}
-                game={g}
-                index={i + 1}
-                cny={cc === "cn" ? null : cnyApprox(g.formattedPrice ?? "", rateFor(rates, g.currency, cc))}
-                onOpen={onOpen ? (x) => onOpen(x, { cc, regionLabel }) : undefined}
-              />
-            ))
+            <>
+              {shown.slice(0, showCount).map((g, i) => (
+                <PcPortRow
+                  key={g.trackId}
+                  game={g}
+                  index={i + 1}
+                  cny={cc === "cn" ? null : cnyApprox(g.formattedPrice ?? "", rateFor(rates, g.currency, cc))}
+                  onOpen={onOpen ? (x) => onOpen(x, { cc, regionLabel }) : undefined}
+                />
+              ))}
+              {shown.length > showCount ? (
+                <button
+                  type="button"
+                  onClick={() => setShowCount((n) => n + 60)}
+                  className="mt-1 rounded-[14px] border border-[var(--glass-edge)] bg-[var(--surface)] py-2.5 text-center text-[12px] font-bold text-[var(--accent)] active:opacity-70"
+                >
+                  显示更多（还有 {shown.length - showCount} 款）
+                </button>
+              ) : null}
+            </>
           )}
         </div>
       )}
