@@ -9935,7 +9935,7 @@ function TabBar({ tab, setTab }: { tab: MainTab; setTab: (t: MainTab) => void })
  */
 const PTR_MAX = 96;
 const PTR_READY = 62;
-type PtrPhase = "idle" | "pull" | "ready" | "refreshing" | "done";
+type PtrPhase = "idle" | "pull" | "ready" | "refreshing" | "done" | "failed";
 
 function PullRefreshIndicator({
   indicatorRef,
@@ -9947,7 +9947,9 @@ function PullRefreshIndicator({
   stamp: string;
 }) {
   const label =
-    phase === "ready"
+    phase === "failed"
+      ? "刷新失败 · 请检查网络"
+      : phase === "ready"
       ? "松开立即刷新"
       : phase === "refreshing"
         ? "正在刷新…"
@@ -9960,7 +9962,7 @@ function PullRefreshIndicator({
       aria-live="polite"
       aria-label={label}
       data-ptr-indicator
-      className="pointer-events-none fixed left-1/2 z-[70] flex items-center gap-2 rounded-full border border-[var(--glass-edge)] bg-[var(--surface)] px-3.5 py-2 text-[11px] font-bold tracking-[0.04em] text-[var(--text)] shadow-[var(--glass-hi)] backdrop-blur-md"
+      className={`pointer-events-none fixed left-1/2 z-[70] flex items-center gap-2 rounded-full border border-[var(--glass-edge)] bg-[var(--surface)] px-3.5 py-2 text-[11px] font-bold tracking-[0.04em] shadow-[var(--glass-hi)] backdrop-blur-md ${phase === "failed" ? "text-[var(--warn)]" : "text-[var(--text)]"}`}
       style={{
         top: "calc(env(safe-area-inset-top, 0px) + 8px)",
         transform: "translate(-50%, -46px)",
@@ -9972,6 +9974,12 @@ function PullRefreshIndicator({
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 animate-spin" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M20 11a8 8 0 1 0-2.3 6.1" />
           <path d="M20 4v7h-7" />
+        </svg>
+      ) : phase === "failed" ? (
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 7v6" />
+          <path d="M12 17h.01" />
+          <circle cx="12" cy="12" r="9" />
         </svg>
       ) : (
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -10131,17 +10139,22 @@ function usePullToRefresh(onRefresh: () => Promise<void>) {
       setLabel("refreshing");
       settle(PTR_READY); // park the indicator while requests are in flight
       const minDelay = new Promise<void>((resolve) => window.setTimeout(resolve, 700));
-      void Promise.allSettled([onRefreshRef.current(), minDelay]).then(() => {
-        setStamp(
-          new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false }),
-        );
-        setLabel("done");
+      void Promise.allSettled([onRefreshRef.current(), minDelay]).then(([res]) => {
+        const ok = res.status === "fulfilled";
+        if (ok) {
+          setStamp(
+            new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false }),
+          );
+        }
+        // 失败（或超时兜底）不再假装「已更新」：明确显示刷新失败并自行收起，
+        // 绝不让指示器永久停在「正在刷新…」。
+        setLabel(ok ? "done" : "failed");
         window.setTimeout(() => {
           busyRef.current = false;
           pullRef.current = 0;
           settle(0);
           setLabel("idle");
-        }, 1000);
+        }, ok ? 1000 : 2200);
       });
     };
 
@@ -10213,7 +10226,28 @@ export function App() {
   // app prices, library, search results). Full source re-sync stays on the
   // dedicated ↻ button — that one can take a minute and must not hold a
   // spinner under the user's finger.
-  const handlePullRefresh = () => queryClient.refetchQueries({ type: "active" });
+  //
+  // 关键：不能直接 await queryClient.refetchQueries()——它要等所有 active
+  // query 都结束（服务端挂起时 20s 超时 + 重试 1 次，指示器会转圈 40s+，
+  // 看起来就是「一直刷新不出来」），而且它吞掉单条 query 的失败。这里
+  // 自己去 fetch 每个 active query，并给整批加 8s 上限：超时就收起并提示
+  // 刷新失败；没跑完的请求继续在后台跑，回来后照常写进缓存。
+  const handlePullRefresh = async () => {
+    const active = queryClient
+      .getQueryCache()
+      .getAll()
+      .filter((q) => q.getObserversCount() > 0);
+    if (!active.length) return;
+    const jobs = Promise.allSettled(active.map((q) => q.fetch()));
+    let timer = 0;
+    const timedOut = new Promise<"timeout">((resolve) => {
+      timer = window.setTimeout(() => resolve("timeout"), 8000);
+    });
+    const result = await Promise.race([jobs, timedOut]);
+    window.clearTimeout(timer);
+    if (result === "timeout") throw new Error("刷新超时，请检查网络后重试");
+    if (result.some((r) => r.status === "rejected")) throw new Error("刷新失败，请检查网络后重试");
+  };
   const ptr = usePullToRefresh(handlePullRefresh);
   const [session, setSession] = useState<Session | null>(() => loadSession());
   // Steam OpenID return: when Steam redirects back to this page's own
