@@ -31,6 +31,8 @@ type AppPrice = ApiResponse<typeof api, "listAppPrices">["apps"][number];
 type StoreApp = ApiResponse<typeof api, "searchAppStore">["apps"][number];
 type RankingApp = ApiResponse<typeof api, "appStoreRanking">["apps"][number];
 type ArcadeGame = ApiResponse<typeof api, "appleArcadeGames">["games"][number];
+type PcPort = ApiResponse<typeof api, "pcPortGames">["games"][number];
+type PcPortMeta = { cc: string; regionLabel: string };
 type AppStoreDetailData = ApiResponse<typeof api, "appStoreDetail">;
 type TranslateTextData = ApiResponse<typeof api, "translateText">;
 type AccountData = ApiResponse<typeof api, "getAccounts">;
@@ -2639,6 +2641,7 @@ const APP_SUB_TABS = [
   { key: "free", label: "限免情报" },
   { key: "ranking", label: "排行榜" },
   { key: "arcade", label: "Arcade" },
+  { key: "pc", label: "PC 移植" },
 ] as const;
 type AppSubTab = (typeof APP_SUB_TABS)[number]["key"];
 
@@ -3879,6 +3882,389 @@ function RankingBoard({
   );
 }
 
+// ---------- PC 移植 iOS 游戏（Steam / 育碧 / Epic / GOG / EA） ----------
+
+const PC_SORT_OPTIONS = [
+  { key: "default", label: "默认" },
+  { key: "pct", label: "好评率" },
+  { key: "reviews", label: "评测数" },
+  { key: "priceAsc", label: "价格↑" },
+  { key: "priceDesc", label: "价格↓" },
+  { key: "rating", label: "iOS 评分" },
+] as const;
+type PcSortKey = (typeof PC_SORT_OPTIONS)[number]["key"];
+
+function steamReviewTone(pct: number | null): string {
+  if (pct == null) return "text-[var(--dim2)]";
+  if (pct >= 90) return "text-[var(--accent)]";
+  if (pct >= 75) return "text-[var(--text)]";
+  if (pct >= 60) return "text-[var(--warn)]";
+  return "text-[var(--dim)]";
+}
+
+/** PC 移植条目落进本地「我关注的」时补齐 StoreApp 字段。 */
+function pcPortToStoreApp(g: PcPort, cc: string): StoreApp {
+  return {
+    trackId: g.trackId,
+    name: g.name,
+    iconUrl: g.iconUrl,
+    storeUrl: g.storeUrl,
+    sellerName: g.developer ?? g.publisher ?? null,
+    genre: g.genre,
+    price: g.price ?? 0,
+    formattedPrice: g.formattedPrice ?? (g.price === 0 ? "免费" : ""),
+    currency: g.currency || CC_CURRENCY[cc] || "USD",
+    rating: g.appRating,
+    ratingCount: g.appRatingCount,
+    collected: false,
+    tag: null,
+    dealId: null,
+  };
+}
+
+function PcPortRow({
+  game,
+  index,
+  cny,
+  onOpen,
+}: {
+  game: PcPort;
+  index: number;
+  cny: string | null;
+  onOpen?: (g: PcPort) => void;
+}) {
+  const extra = game.platforms.filter((p) => p !== "Steam");
+  const inner = (
+    <>
+      <span className="w-5 flex-none text-center font-mono text-[12px] font-black text-[var(--dim2)]">{index}</span>
+      {game.iconUrl ? (
+        <img src={game.iconUrl} alt="" loading="lazy" className="h-12 w-12 flex-none rounded-[12px] bg-[var(--surface2)] object-cover" />
+      ) : (
+        <div className="h-12 w-12 flex-none rounded-[12px] bg-[var(--surface2)]" />
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <span className="truncate text-[13px] font-bold text-[var(--text)]">{game.name}</span>
+          {extra.map((p) => (
+            <span key={p} className="flex-none rounded bg-[var(--surface2)] px-1 py-[1px] font-mono text-[8px] font-semibold text-[var(--accent)]">{p}</span>
+          ))}
+          {game.netflix ? (
+            <span className="flex-none rounded bg-[var(--surface2)] px-1 py-[1px] font-mono text-[8px] font-semibold text-[var(--dim)]">Netflix</span>
+          ) : null}
+        </div>
+        <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-[10px] text-[var(--dim)]">
+          <span className="truncate">{[game.developer, game.genre].filter(Boolean).join(" · ")}</span>
+          {game.steamReviewLabel ? (
+            <span data-steam-review className={`flex-none font-mono font-semibold ${steamReviewTone(game.steamPositivePct)}`}>
+              {game.steamReviewLabel}
+              {game.steamPositivePct != null ? ` ${game.steamPositivePct}%` : ""}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      <div className="flex-none text-right">
+        {game.available ? (
+          <div className="flex items-baseline justify-end gap-2 whitespace-nowrap">
+            <span className={`text-[11px] font-bold ${game.price === 0 ? "text-[var(--accent)]" : "text-[var(--text)]"}`}>
+              {game.price === 0 ? "免费" : game.formattedPrice ?? "—"}
+            </span>
+            {cny ? (
+              <span data-cny-price title="按当日汇率折算，仅供参考" className="font-mono text-[9px] font-semibold text-[var(--dim2)]">
+                {cny}
+              </span>
+            ) : null}
+          </div>
+        ) : (
+          <div className="font-mono text-[10px] text-[var(--dim2)]">该区未上架</div>
+        )}
+        <div className="font-mono text-[9px] text-[var(--dim2)]">{onOpen ? "详情 →" : "Steam ↗"}</div>
+      </div>
+    </>
+  );
+  const cls = "flex w-full items-center gap-2.5 rounded-[14px] border border-[var(--glass-edge)] bg-[var(--surface)] p-2.5 text-left shadow-[var(--glass-hi)] backdrop-blur-md active:opacity-70";
+  if (onOpen) {
+    return (
+      <button type="button" data-pc-row onClick={() => onOpen(game)} aria-label={`查看 PC 移植详情：${game.name}`} className={cls}>
+        {inner}
+      </button>
+    );
+  }
+  return (
+    <a href={`https://store.steampowered.com/app/${game.steamAppId}/`} target="_blank" rel="noreferrer" data-pc-row className={cls}>
+      {inner}
+    </a>
+  );
+}
+
+function PcPortBoard({
+  initialRegion,
+  search,
+  onOpen,
+}: {
+  initialRegion: string;
+  /** 页头搜索胶囊：本地筛名称 / Steam 名 / 开发商 / 发行商。 */
+  search?: string;
+  onOpen?: (game: PcPort, meta: PcPortMeta) => void;
+}) {
+  // 国区 App Store 缺很多海外买断游戏，默认落美区（上架最全），用户可切回其它区。
+  const [cc, setCc] = useState(() =>
+    initialRegion && initialRegion !== "all" && initialRegion !== "cn" && RANK_REGIONS.some((r) => r.cc === initialRegion)
+      ? initialRegion
+      : "us",
+  );
+  const [sort, setSort] = useState<PcSortKey>("default");
+  const [platform, setPlatform] = useState("全部");
+  const [genre, setGenre] = useState("全部");
+  const regionLabel = RANK_REGIONS.find((r) => r.cc === cc)?.label ?? cc.toUpperCase();
+  const query = useQuery({
+    queryKey: ["pcPortGames", cc],
+    queryFn: () => api.pcPortGames({ country: cc }),
+    staleTime: 10 * 60_000,
+  });
+  const games = query.data?.games ?? [];
+  const rates = useCnyRates(cc !== "cn");
+  const extraPlatforms = useMemo(
+    () => [...new Set(games.flatMap((g) => g.platforms).filter((p) => p !== "Steam"))],
+    [games],
+  );
+  const genres = useMemo(
+    () => [...new Set(games.map((g) => g.genre).filter((x): x is string => !!x))],
+    [games],
+  );
+  const term = (search ?? "").trim().toLowerCase();
+  const shown = useMemo(() => {
+    const list = games.filter((g) => {
+      if (platform !== "全部" && !g.platforms.includes(platform)) return false;
+      if (genre !== "全部" && g.genre !== genre) return false;
+      if (term && !`${g.name} ${g.nameUs} ${g.steamName} ${g.developer ?? ""} ${g.publisher ?? ""}`.toLowerCase().includes(term)) return false;
+      return true;
+    });
+    const arr = [...list];
+    const priceAsc = (g: PcPort) => (g.available && g.price != null ? g.price : Number.POSITIVE_INFINITY);
+    const priceDesc = (g: PcPort) => (g.available && g.price != null ? g.price : -1);
+    if (sort === "pct") {
+      arr.sort((a, b) => (b.steamPositivePct ?? -1) - (a.steamPositivePct ?? -1) || (b.steamReviewCount ?? 0) - (a.steamReviewCount ?? 0));
+    } else if (sort === "reviews") {
+      arr.sort((a, b) => (b.steamReviewCount ?? 0) - (a.steamReviewCount ?? 0));
+    } else if (sort === "priceAsc") {
+      arr.sort((a, b) => priceAsc(a) - priceAsc(b) || (b.steamReviewCount ?? 0) - (a.steamReviewCount ?? 0));
+    } else if (sort === "priceDesc") {
+      arr.sort((a, b) => priceDesc(b) - priceDesc(a) || (b.steamReviewCount ?? 0) - (a.steamReviewCount ?? 0));
+    } else if (sort === "rating") {
+      arr.sort((a, b) => (b.appRating ?? -1) - (a.appRating ?? -1) || (b.appRatingCount ?? 0) - (a.appRatingCount ?? 0));
+    }
+    return arr;
+  }, [games, platform, genre, term, sort]);
+
+  return (
+    <div className="mt-4 pb-2" data-board="pcport">
+      <FilterRow label="区服" wrap>
+        {RANK_REGIONS.map((r) => (
+          <FilterChip key={r.cc} active={cc === r.cc} onClick={() => setCc(r.cc)}>{r.label}</FilterChip>
+        ))}
+      </FilterRow>
+      <FilterRow label="排序">
+        {PC_SORT_OPTIONS.map((o) => (
+          <FilterChip key={o.key} active={sort === o.key} onClick={() => setSort(o.key)}>{o.label}</FilterChip>
+        ))}
+      </FilterRow>
+      <FilterRow label="平台">
+        {["全部", ...extraPlatforms].map((p) => (
+          <FilterChip key={p} active={platform === p} onClick={() => setPlatform(p)}>{p}</FilterChip>
+        ))}
+      </FilterRow>
+      <FilterRow label="类型">
+        {["全部", ...genres].map((gname) => (
+          <FilterChip key={gname} active={genre === gname} onClick={() => setGenre(gname)}>{gname}</FilterChip>
+        ))}
+      </FilterRow>
+      <p className="mt-2.5 text-[10px] leading-relaxed text-[var(--dim2)]">
+        收录 Steam / 育碧 / Epic / GOG / EA 等 PC 平台移植到 iOS 的游戏，共 {games.length} 款 · 价格为{regionLabel} App Store 现价（实时核价，10 分钟缓存）· Steam 评价来自 Steam 商店页。
+      </p>
+      {query.isPending ? (
+        <p className="py-10 text-center text-sm text-[var(--dim)]">正在读取 PC 移植游戏…</p>
+      ) : query.isError ? (
+        <EmptyNote title="PC 移植游戏暂时读不到" sub="接口没响应或网络超时，稍后重试；切回「限免情报」不受影响。" />
+      ) : games.length === 0 ? (
+        <EmptyNote title="暂时没有收录数据" sub="稍后再来看看。" />
+      ) : (
+        <div className="mt-3 flex flex-col gap-[9px]">
+          {shown.length === 0 ? (
+            <EmptyNote title="没有匹配的游戏" sub="换个平台、类型或搜索词试试。" />
+          ) : (
+            shown.map((g, i) => (
+              <PcPortRow
+                key={g.trackId}
+                game={g}
+                index={i + 1}
+                cny={cc === "cn" ? null : cnyApprox(g.formattedPrice ?? "", rateFor(rates, g.currency, cc))}
+                onOpen={onOpen ? (x) => onOpen(x, { cc, regionLabel }) : undefined}
+              />
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PcPortDetail({
+  game,
+  meta,
+  watched,
+  onToggleWatch,
+  onClose,
+  onOpenDeveloper,
+}: {
+  game: PcPort;
+  meta: PcPortMeta;
+  watched: boolean;
+  onToggleWatch: () => void;
+  onClose: () => void;
+  onOpenDeveloper: (artistId: number, name: string) => void;
+}) {
+  const swipe = useRankingSwipeBack(onClose);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const dev = useAppStoreDeveloper(game.trackId, meta.cc);
+  const [regionRow, setRegionRow] = useState<RegionPriceRow | null>(null);
+  const rates = useCnyRates(true);
+  const cny = meta.cc === "cn" ? null : priceToCny(game.formattedPrice ?? "", rateFor(rates, game.currency, meta.cc));
+  const priceLabel = !game.available ? "该区未上架" : game.price === 0 ? "免费" : game.formattedPrice ?? "—";
+  const reviewText = game.steamReviewLabel
+    ? `${game.steamReviewLabel}${game.steamPositivePct != null ? ` · ${game.steamPositivePct}% 好评` : ""}${game.steamReviewCount != null ? ` · ${game.steamReviewCount.toLocaleString("en-US")} 条评测` : ""}`
+    : "暂无评测";
+  const rows: [string, string][] = [
+    ["PC 平台", game.platforms.join(" / ")],
+    ["Steam 评价", reviewText],
+    ["原版开发商", game.developer ?? "—"],
+    ["原版发行商", game.publisher ?? "—"],
+    ["游戏类型", game.genres.length ? game.genres.join(" / ") : "—"],
+    ["App Store 区服", `${meta.regionLabel} · ${meta.cc.toUpperCase()}`],
+    ["本区价格", cny != null ? `${priceLabel}（≈¥${cnyAmount(cny)}）` : priceLabel],
+  ];
+  if (game.appRating != null) {
+    rows.push([
+      "iOS 评分",
+      `${game.appRating.toFixed(1)} / 5${game.appRatingCount ? `（${game.appRatingCount.toLocaleString("en-US")} 人评分）` : ""}`,
+    ]);
+  }
+  if (game.iosReleaseDate) rows.push(["iOS 上架", game.iosReleaseDate]);
+  if (game.steamReleaseDate) rows.push(["原版发行", game.steamReleaseDate]);
+  if (game.netflix) rows.push(["iOS 版本", "Netflix 会员可玩"]);
+
+  return createPortal(
+    <div
+      className="v-scroll-only fixed inset-0 z-40"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`PC 移植详情：${game.name}`}
+      data-pc-detail
+      {...swipe.handlers}
+      style={swipe.style}
+    >
+      <SafeAreaTopScrim backgroundColor="var(--bg)" />
+      <div className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-3">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="返回 PC 移植榜"
+            className="flex h-9 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-[12px] font-bold text-[var(--text)]"
+          >
+            ← 返回
+          </button>
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--dim2)]">PC → iOS · PORT</span>
+        </div>
+      </div>
+
+      <div className="mx-auto w-full max-w-3xl px-[22px] pb-10 pt-6">
+        <div className="flex items-start gap-4">
+          {game.iconUrl ? (
+            <img src={game.iconUrl} alt="" className="h-[92px] w-[92px] flex-none rounded-[22px] border border-[var(--border)] bg-[var(--surface2)] object-cover" />
+          ) : (
+            <div className="grid h-[92px] w-[92px] flex-none place-items-center rounded-[22px] border border-[var(--border)] bg-[var(--surface2)] font-serif text-3xl font-black text-[var(--dim2)]">
+              {(game.name.trim()[0] ?? "P").toUpperCase()}
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="font-mono text-[10px] font-semibold tracking-[0.12em] text-[var(--accent)]">
+              {game.platforms.join(" · ")}
+            </div>
+            <h1 className="mt-1 font-serif text-[22px] font-black leading-[1.25] text-[var(--text)]">{game.name}</h1>
+            {game.nameUs && game.nameUs !== game.name ? (
+              <p className="mt-1 truncate text-[11px] text-[var(--dim)]">{game.nameUs}</p>
+            ) : null}
+            {game.steamReviewLabel ? (
+              <div className={`mt-1.5 font-mono text-[10px] font-semibold ${steamReviewTone(game.steamPositivePct)}`}>
+                Steam {game.steamReviewLabel}
+                {game.steamPositivePct != null ? ` · ${game.steamPositivePct}%` : ""}
+              </div>
+            ) : null}
+          </div>
+          <AppStoreGetFollow
+            getLabel={!game.available ? "未上架" : game.price === 0 ? "获取" : game.formattedPrice ?? "获取"}
+            storeUrl={game.available ? game.storeUrl : null}
+            watched={watched}
+            onToggleWatch={onToggleWatch}
+          />
+        </div>
+
+        <DeveloperLink
+          name={dev?.artistName ?? game.publisher ?? game.developer}
+          artistId={dev?.artistId ?? null}
+          onOpen={onOpenDeveloper}
+        />
+
+        <dl className="mt-6 grid gap-2.5 rounded-[16px] border border-[var(--border)] bg-[var(--surface)] p-4 text-[13px] shadow-[var(--glass-hi)]">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4">
+              <dt className="shrink-0 text-[var(--dim)]">{k}</dt>
+              <dd className="text-right font-medium text-[var(--text)]">{v}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <a
+          href={`https://store.steampowered.com/app/${game.steamAppId}/`}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-3 flex items-center justify-center gap-1.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface2)] px-3 py-2.5 text-[12px] font-bold text-[var(--text)] active:opacity-70"
+        >
+          在 Steam 查看原版 · {game.steamName} ↗
+        </a>
+
+        <RegionPriceCompare
+          trackId={game.trackId}
+          currentCc={meta.cc}
+          currentName={game.name}
+          rates={rates}
+          onOpenRegion={setRegionRow}
+        />
+
+        <AppStoreProfile trackId={game.trackId} country={meta.cc} />
+      </div>
+
+      {regionRow ? (
+        <RegionAppSheet
+          row={regionRow}
+          baseName={game.name}
+          watched={watched}
+          onToggleWatch={onToggleWatch}
+          onClose={() => setRegionRow(null)}
+          onOpenDeveloper={onOpenDeveloper}
+        />
+      ) : null}
+    </div>,
+    document.body,
+  );
+}
+
 function ArcadeRow({ game, onOpen }: { game: ArcadeGame; onOpen?: (g: ArcadeGame) => void }) {
   const date = game.releaseDate ? String(game.releaseDate).slice(0, 10) : "";
   const inner = (
@@ -4766,6 +5152,8 @@ function AppsPage({
   const [detailRank, setDetailRank] = useState<{ app: RankingApp; meta: RankingMeta } | null>(null);
   // Arcade 条目同样先落在应用内详情页。
   const [detailArcade, setDetailArcade] = useState<ArcadeGame | null>(null);
+  // PC 移植游戏同样先落应用内详情页（Steam 评价 + 各区价格对比）。
+  const [detailPc, setDetailPc] = useState<{ game: PcPort; meta: PcPortMeta } | null>(null);
   // 降价条目也先落在应用内详情页（价格曲线 + 官方资料），再由用户决定去商店。
   const [detailDrop, setDetailDrop] = useState<AppPrice | null>(null);
   const [detailStore, setDetailStore] = useState<StoreApp | null>(null);
@@ -5042,16 +5430,27 @@ function AppsPage({
           onOpenDeveloper={(id, n) => setDeveloperView({ artistId: id, name: n, country: "us" })}
         />
       ) : null}
+      {detailPc ? (
+        <PcPortDetail
+          game={detailPc.game}
+          meta={detailPc.meta}
+          watched={storeWatchIds.has(detailPc.game.trackId)}
+          onToggleWatch={() => toggleStoreWatch(pcPortToStoreApp(detailPc.game, detailPc.meta.cc))}
+          onClose={() => setDetailPc(null)}
+          onOpenDeveloper={(id, n) => setDeveloperView({ artistId: id, name: n, country: detailPc.meta.cc })}
+        />
+      ) : null}
       <div className="flex items-end gap-2 pb-1 pt-4">
         <h1 className="font-serif text-[26px] font-black leading-none text-[var(--text)]">应用</h1>
         <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-[var(--dim2)]">iOS APPS</span>
         {/* 搜索框缩成标题行右侧的小胶囊，和「限免情报」同一位置：限免页筛条目 +
-            App Store 全库，排行榜页筛当前榜单。Arcade 有自己的搜索框，切过去时不显示。 */}
-        {subTab === "free" || subTab === "ranking" ? (
+            App Store 全库，排行榜页筛当前榜单，PC 移植页筛移植名录。
+            Arcade 有自己的搜索框，切过去时不显示。 */}
+        {subTab === "free" || subTab === "ranking" || subTab === "pc" ? (
           <div className="relative ml-auto w-[45%] max-w-[186px] flex-none">
             <input
               ref={searchRef}
-              aria-label={subTab === "ranking" ? "搜索当前榜单" : "搜索应用"}
+              aria-label={subTab === "ranking" ? "搜索当前榜单" : subTab === "pc" ? "搜索 PC 移植游戏" : "搜索应用"}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => {
@@ -5065,7 +5464,7 @@ function AppsPage({
                 }
               }}
               enterKeyHint="search"
-              placeholder={subTab === "ranking" ? "搜索当前榜单" : "搜索应用 / 全库"}
+              placeholder={subTab === "ranking" ? "搜索当前榜单" : subTab === "pc" ? "搜索移植游戏" : "搜索应用 / 全库"}
               className="h-[26px] w-full rounded-full border border-[var(--border)] bg-[var(--surface2)] pl-3 pr-8 text-[11.5px] leading-none text-[var(--text)] outline-none backdrop-blur-md focus:border-[var(--accent)]"
             />
             {search ? (
@@ -5085,6 +5484,8 @@ function AppsPage({
         <RankingBoard initialRegion={region} search={search} onOpen={(app, meta) => setDetailRank({ app, meta })} />
       ) : subTab === "arcade" ? (
         <ArcadeBoard onOpen={(g) => setDetailArcade(g)} />
+      ) : subTab === "pc" ? (
+        <PcPortBoard initialRegion={region} search={search} onOpen={(g, meta) => setDetailPc({ game: g, meta })} />
       ) : (
         <div className="mt-4">
       {/* 极简分类行：本体｜内购｜降价｜关注。板块大标题、计数、区服行与

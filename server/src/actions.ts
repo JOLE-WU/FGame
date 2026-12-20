@@ -6047,6 +6047,92 @@ const arcadeGameSchema = z.object({
   arcadeKind: z.string(),
 });
 
+/* ------------------------- PC 移植 iOS 游戏 -------------------------
+ * 目录快照由 `scripts/build-pc-ports.mjs` 生成（Steam 商店搜索/详情 +
+ * Apple iTunes Search/Lookup），随仓库放在 data/pc-ports.json。运行时只
+ * 按所选区服批量 Lookup 现价 / 评分，10 分钟缓存；快照文件改动（mtime）
+ * 会自动重新读取，重启后不丢。 */
+const PC_PORT_TTL_MS = 10 * 60_000;
+const PC_PORT_COUNTRIES = ["cn", "hk", "tw", "jp", "kr", "sg", "us", "gb", "ca", "au", "in", "tr", "ng", "eg"];
+type PcPortSnapshotGame = {
+  trackId: number;
+  /** 展示名（国区有上架时取国区名，否则美区名） */
+  name: string;
+  nameUs: string;
+  iconUrl: string | null;
+  steamAppId: number;
+  steamName: string;
+  developer: string | null;
+  publisher: string | null;
+  genres: string[];
+  genre: string | null;
+  platforms: string[];
+  steamReviewLabel: string | null;
+  steamReviewDesc: string | null;
+  steamPositivePct: number | null;
+  steamReviewCount: number | null;
+  steamPriceUs: string | null;
+  steamReleaseDate: string | null;
+  iosReleaseDate: string | null;
+  netflix?: boolean;
+};
+type PcPortGameOut = PcPortSnapshotGame & {
+  price: number | null;
+  formattedPrice: string | null;
+  currency: string;
+  /** 该区 App Store 是否上架 */
+  available: boolean;
+  storeUrl: string | null;
+  appRating: number | null;
+  appRatingCount: number | null;
+};
+const pcPortGameSchema = z.object({
+  trackId: z.number(),
+  name: z.string(),
+  nameUs: z.string(),
+  iconUrl: z.string().nullable(),
+  steamAppId: z.number(),
+  steamName: z.string(),
+  developer: z.string().nullable(),
+  publisher: z.string().nullable(),
+  genres: z.array(z.string()),
+  genre: z.string().nullable(),
+  platforms: z.array(z.string()),
+  steamReviewLabel: z.string().nullable(),
+  steamReviewDesc: z.string().nullable(),
+  steamPositivePct: z.number().nullable(),
+  steamReviewCount: z.number().nullable(),
+  steamPriceUs: z.string().nullable(),
+  steamReleaseDate: z.string().nullable(),
+  iosReleaseDate: z.string().nullable(),
+  netflix: z.boolean().optional(),
+  price: z.number().nullable(),
+  formattedPrice: z.string().nullable(),
+  currency: z.string(),
+  available: z.boolean(),
+  storeUrl: z.string().nullable(),
+  appRating: z.number().nullable(),
+  appRatingCount: z.number().nullable(),
+});
+let pcPortSnapshotCache: { mtime: number; games: PcPortSnapshotGame[] } | null = null;
+const pcPortPriceCache = new Map<string, { at: number; games: PcPortGameOut[] }>();
+
+function loadPcPortSnapshot(): PcPortSnapshotGame[] {
+  const file = process.env.FGAME_PC_PORTS_FILE ?? join(process.cwd(), "data", "pc-ports.json");
+  try {
+    const mtime = statSync(file).mtimeMs;
+    if (pcPortSnapshotCache && pcPortSnapshotCache.mtime === mtime) return pcPortSnapshotCache.games;
+    const raw = JSON.parse(readFileSync(file, "utf8")) as { games?: unknown };
+    const games = Array.isArray(raw.games)
+      ? (raw.games as PcPortSnapshotGame[]).filter((g) => g && typeof g.trackId === "number" && typeof g.steamAppId === "number")
+      : [];
+    pcPortSnapshotCache = { mtime, games };
+    return games;
+  } catch {
+    return pcPortSnapshotCache?.games ?? [];
+  }
+}
+
   /* ---------------------------------------------------------------- *
    * 中文介绍：优先取该 App 在国区 App Store 的官方中文文案；没有本地化的
    * 再走有道演示接口分段机翻。独立服务没有 LLM 推理通道（ctx.inference
@@ -7967,6 +8053,79 @@ export const Actions = {
         for (const k of [...iapPriceCache.keys()].slice(0, 60)) iapPriceCache.delete(k);
       }
       return { trackId: args.trackId, at, rows };
+    },
+  }),
+
+  pcPortGames: defineAction({
+    description:
+      "PC games (Steam / Ubisoft / Epic / GOG / EA) that have an official iOS port, with App Store price / rating / availability for the selected storefront, Steam review score, platforms and genres. The catalogue snapshot (data/pc-ports.json) is built from Steam store data + Apple iTunes Search; live per-region prices come from a batched iTunes Lookup cached 10 minutes per storefront.",
+    request: z.object({
+      country: z.enum(PC_PORT_COUNTRIES as [string, ...string[]]).optional(),
+    }),
+    response: z.object({
+      country: z.string(),
+      at: z.number(),
+      games: z.array(pcPortGameSchema),
+    }),
+    async handler(_ctx, args) {
+      const country = (args.country ?? "us").toLowerCase();
+      const snapshot = loadPcPortSnapshot();
+      if (!snapshot.length) return { country, at: Date.now(), games: [] };
+      const cached = pcPortPriceCache.get(country);
+      if (cached && Date.now() - cached.at < PC_PORT_TTL_MS) {
+        return { country, at: cached.at, games: cached.games };
+      }
+      const ids = [...new Set(snapshot.map((g) => g.trackId))];
+      const byId = new Map<number, Record<string, unknown>>();
+      let okBatches = 0;
+      let attempted = 0;
+      for (let i = 0; i < ids.length; i += 50) {
+        attempted++;
+        try {
+          const res = await fetch(
+            `https://itunes.apple.com/lookup?id=${ids.slice(i, i + 50).join(",")}&country=${country}`,
+            { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(15_000) },
+          );
+          if (!res.ok) continue;
+          const body = (await res.json()) as { results?: unknown };
+          okBatches++;
+          for (const row of Array.isArray(body.results) ? (body.results as Record<string, unknown>[]) : []) {
+            const id = Number(row.trackId);
+            if (Number.isFinite(id)) byId.set(id, row);
+          }
+        } catch {
+          // 这一批没拿到：下面按「价格未知」处理，全部失败才整体报错
+        }
+      }
+      if (okBatches === 0 && attempted > 0) {
+        throw new Error("App Store 价格读取失败，请稍后重试");
+      }
+      const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+      const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+      const games: PcPortGameOut[] = snapshot.map((g) => {
+        const row = byId.get(g.trackId);
+        const icon = text(row?.artworkUrl100);
+        return {
+          ...g,
+          name: row ? text(row.trackName) ?? g.name : g.name,
+          iconUrl: icon ? icon.replace(/\/\d+x\d+bb\.(jpg|png)$/i, "/200x200bb.$1") : g.iconUrl,
+          price: num(row?.price),
+          formattedPrice: text(row?.formattedPrice),
+          currency: text(row?.currency) ?? "",
+          available: !!row,
+          storeUrl: text(row?.trackViewUrl) ?? `https://apps.apple.com/${country}/app/id${g.trackId}`,
+          appRating: num(row?.averageUserRating),
+          appRatingCount: num(row?.userRatingCount),
+          iosReleaseDate: row && typeof row.releaseDate === "string" ? row.releaseDate.slice(0, 10) : g.iosReleaseDate,
+        };
+      });
+      games.sort((a, b) => (b.steamReviewCount ?? 0) - (a.steamReviewCount ?? 0));
+      const at = Date.now();
+      pcPortPriceCache.set(country, { at, games });
+      if (pcPortPriceCache.size > 24) {
+        for (const k of [...pcPortPriceCache.keys()].slice(0, 6)) pcPortPriceCache.delete(k);
+      }
+      return { country, at, games };
     },
   }),
 

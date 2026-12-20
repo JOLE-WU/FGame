@@ -1,0 +1,2271 @@
+{
+  "at": 1797759869335,
+  "generatedAt": "2026-12-20T09:44:29.335Z",
+  "source": "Steam 商店/CheapShark 评价 + Apple iTunes Search/Lookup",
+  "games": [
+    {
+      "trackId": 640364616,
+      "name": "Terraria",
+      "nameUs": "Terraria",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/d3/a1/b5/d3a1b5b8-883f-bd91-7813-95e7b81a3adf/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 105600,
+      "steamName": "Terraria",
+      "developer": "Re-Logic",
+      "publisher": "Re-Logic",
+      "genres": [
+        "动作",
+        "冒险",
+        "独立",
+        "角色扮演"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 97,
+      "steamReviewCount": 607668,
+      "steamPriceUs": "$4.99",
+      "steamReleaseDate": "2011-05-16",
+      "iosReleaseDate": "2013-08-29",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1406710800,
+      "name": "Stardew Valley",
+      "nameUs": "Stardew Valley",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/0e/df/12/0edf1230-3f6e-fbb3-7f72-f2aa844d100a/AppIcons-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 413150,
+      "steamName": "Stardew Valley",
+      "developer": "ConcernedApe",
+      "publisher": "ConcernedApe",
+      "genres": [
+        "独立",
+        "角色扮演",
+        "模拟"
+      ],
+      "genre": "角色扮演",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 98,
+      "steamReviewCount": 399526,
+      "steamPriceUs": "$8.99",
+      "steamReleaseDate": "2016-02-26",
+      "iosReleaseDate": "2018-10-24",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1351168404,
+      "name": "Among Us!",
+      "nameUs": "Among Us!",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/2e/48/aa/2e48aacf-c312-dd8a-94f8-b772ed4d5a73/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 945360,
+      "steamName": "Among Us",
+      "developer": "Innersloth",
+      "publisher": "Innersloth",
+      "genres": [
+        "休闲"
+      ],
+      "genre": "休闲",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 92,
+      "steamReviewCount": 384494,
+      "steamPriceUs": "$2.99",
+      "steamReleaseDate": "2018-11-16",
+      "iosReleaseDate": "2018-07-25",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6639622324,
+      "name": "ARK: Ultimate Mobile Edition",
+      "nameUs": "ARK: Ultimate Mobile Edition",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/62/bd/a8/62bda881-b0c5-56a7-5238-a23d2e1042e0/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 346110,
+      "steamName": "ARK: Survival Evolved",
+      "developer": "Studio Wildcard",
+      "publisher": "Studio Wildcard",
+      "genres": [
+        "动作",
+        "冒险",
+        "独立",
+        "大型多人在线",
+        "角色扮演"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 80,
+      "steamReviewCount": 257425,
+      "steamPriceUs": "$9.89",
+      "steamReleaseDate": "2017-08-27",
+      "iosReleaseDate": "2024-12-18",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1118115766,
+      "name": "Bloons TD 6",
+      "nameUs": "Bloons TD 6",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/7e/ea/cd/7eeacded-6caf-0345-d90e-fc2dee50affe/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 960090,
+      "steamName": "Bloons TD 6",
+      "developer": "Ninja Kiwi",
+      "publisher": "Ninja Kiwi",
+      "genres": [
+        "策略"
+      ],
+      "genre": "策略",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 97,
+      "steamReviewCount": 235435,
+      "steamPriceUs": "$4.89",
+      "steamReleaseDate": "2018-12-17",
+      "iosReleaseDate": "2018-06-14",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6478639011,
+      "name": "Subnautica",
+      "nameUs": "Subnautica",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f4/53/a1/f453a107-b080-e800-a0f7-ebb43d022277/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 264710,
+      "steamName": "Subnautica",
+      "developer": "Unknown Worlds",
+      "publisher": "Unknown Worlds",
+      "genres": [
+        "冒险",
+        "独立"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 96,
+      "steamReviewCount": 190974,
+      "steamPriceUs": "$7.49",
+      "steamReleaseDate": "2018-01-23",
+      "iosReleaseDate": "2025-07-08",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1615755735,
+      "name": "No Man's Sky",
+      "nameUs": "No Man's Sky",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/13/dc/de/13dcde99-ca46-ace9-eaa9-d1e028b3ed01/AppIcon-0-0-1x_U007epad-0-1-85-220.png/200x200bb.jpg",
+      "steamAppId": 275850,
+      "steamName": "No Man's Sky",
+      "developer": "Hello Games",
+      "publisher": "Hello Games",
+      "genres": [
+        "动作",
+        "冒险"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 82,
+      "steamReviewCount": 190196,
+      "steamPriceUs": "$23.99",
+      "steamReleaseDate": "2016-08-12",
+      "iosReleaseDate": "2026-10-28",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1069549814,
+      "name": "The Binding of Isaac: Rebirth",
+      "nameUs": "The Binding of Isaac: Rebirth",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/a7/1c/95/a71c95f3-76f7-aed9-e873-29eff9ec7fbc/AppIcon-iOS-0-0-1x_U007emarketing-0-10-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 250900,
+      "steamName": "The Binding of Isaac: Rebirth",
+      "developer": "Nicalis, Inc.",
+      "publisher": "Nicalis, Inc.",
+      "genres": [
+        "动作"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 96,
+      "steamReviewCount": 170265,
+      "steamPriceUs": "$4.94",
+      "steamReleaseDate": "2014-11-04",
+      "iosReleaseDate": "2017-01-09",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6444525702,
+      "name": "Vampire Survivors",
+      "nameUs": "Vampire Survivors",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/94/6b/37/946b377d-7df5-8595-7015-bbd9321c7117/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 1794680,
+      "steamName": "Vampire Survivors",
+      "developer": "poncle",
+      "publisher": "poncle",
+      "genres": [
+        "动作",
+        "休闲",
+        "独立",
+        "角色扮演"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 98,
+      "steamReviewCount": 129456,
+      "steamPriceUs": "$3.74",
+      "steamReleaseDate": "2022-10-20",
+      "iosReleaseDate": "2022-12-08",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1235863443,
+      "name": "Sid Meier's Civilization® VI",
+      "nameUs": "Sid Meier's Civilization® VI",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/7a/58/b2/7a58b274-5c46-f16a-6054-5917b28d8cee/AppIcon-1x_U007emarketing-0-7-0-85-220-0.jpeg/200x200bb.jpg",
+      "steamAppId": 289070,
+      "steamName": "Sid Meier’s Civilization® VI",
+      "developer": "Firaxis Games",
+      "publisher": "2K",
+      "genres": [
+        "策略"
+      ],
+      "genre": "策略",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 85,
+      "steamReviewCount": 108551,
+      "steamPriceUs": "$5.99",
+      "steamReleaseDate": "2016-10-20",
+      "iosReleaseDate": "2017-12-21",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6502453075,
+      "name": "Balatro",
+      "nameUs": "Balatro",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/15/e9/5b/15e95bce-1dee-47dc-30b7-29920a1b5e16/iOS_AppIcon_Premium-0-0-1x_U007epad-0-1-85-220.png/200x200bb.jpg",
+      "steamAppId": 2379780,
+      "steamName": "Balatro",
+      "developer": "LocalThunk",
+      "publisher": "Playstack",
+      "genres": [
+        "休闲",
+        "独立",
+        "策略"
+      ],
+      "genre": "休闲",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 98,
+      "steamReviewCount": 106580,
+      "steamPriceUs": "$11.99",
+      "steamReleaseDate": "2024-02-20",
+      "iosReleaseDate": "2024-09-26",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1458655678,
+      "name": "Divinity - Original Sin 2",
+      "nameUs": "Divinity - Original Sin 2",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple122/v4/6a/6f/fb/6a6ffb84-97c0-a810-6636-dc86ab58df8e/Divinity2Icon-1x_U007emarketing-5-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 435150,
+      "steamName": "Divinity: Original Sin 2 - Definitive Edition",
+      "developer": "Larian Studios",
+      "publisher": "Larian Studios",
+      "genres": [
+        "冒险",
+        "角色扮演",
+        "策略"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 95,
+      "steamReviewCount": 84258,
+      "steamPriceUs": "$11.24",
+      "steamReleaseDate": "2017-09-14",
+      "iosReleaseDate": "2021-05-18",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1491530147,
+      "name": "Slay the Spire",
+      "nameUs": "Slay the Spire",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/91/0c/92/910c920a-0ab6-1939-e297-083995b640c7/AppIcon-1x_U007emarketing-0-11-0-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 646570,
+      "steamName": "Slay the Spire",
+      "developer": "Mega Crit",
+      "publisher": "Mega Crit",
+      "genres": [
+        "独立",
+        "策略"
+      ],
+      "genre": "策略",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 97,
+      "steamReviewCount": 77836,
+      "steamPriceUs": "$6.24",
+      "steamReleaseDate": "2019-01-23",
+      "iosReleaseDate": "2020-06-13",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6462360082,
+      "name": "Resident Evil 4",
+      "nameUs": "Resident Evil 4",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/24/c8/c9/24c8c984-811f-2806-f307-1535d0fe84c8/AppIcon-1x_U007epad-0-11-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 2050650,
+      "steamName": "Resident Evil 4",
+      "developer": "CAPCOM Co., Ltd.",
+      "publisher": "CAPCOM Co., Ltd.",
+      "genres": [
+        "动作",
+        "冒险"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 96,
+      "steamReviewCount": 75615,
+      "steamPriceUs": "$9.99",
+      "steamReleaseDate": "2023-03-23",
+      "iosReleaseDate": "2023-12-20",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6450980545,
+      "name": "Resident Evil Village",
+      "nameUs": "Resident Evil Village",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/cd/93/cf/cd93cf3d-bfd2-04c2-b190-8e635cbde094/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 1196590,
+      "steamName": "Resident Evil Village",
+      "developer": "CAPCOM Co., Ltd.",
+      "publisher": "CAPCOM Co., Ltd.",
+      "genres": [
+        "动作"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 95,
+      "steamReviewCount": 48741,
+      "steamPriceUs": "$9.99",
+      "steamReleaseDate": "2021-05-06",
+      "iosReleaseDate": "2023-10-30",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1288508230,
+      "name": "XCOM 2 Collection",
+      "nameUs": "XCOM 2 Collection",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/77/4a/5e/774a5ee5-26e6-5e0b-bdbc-6d54a916b5a7/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 268500,
+      "steamName": "XCOM® 2",
+      "developer": "Firaxis Games",
+      "publisher": "2K",
+      "genres": [
+        "策略"
+      ],
+      "genre": "策略",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 85,
+      "steamReviewCount": 45614,
+      "steamPriceUs": "$2.99",
+      "steamReleaseDate": "2016-02-04",
+      "iosReleaseDate": "2020-11-05",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1389752090,
+      "name": "Dead Cells",
+      "nameUs": "Dead Cells",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/04/ab/60/04ab6088-ae26-0721-6a18-3fcece1bdec5/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 588650,
+      "steamName": "Dead Cells",
+      "developer": "Motion Twin",
+      "publisher": "Motion Twin",
+      "genres": [
+        "动作",
+        "冒险",
+        "独立"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 96,
+      "steamReviewCount": 45054,
+      "steamPriceUs": "$12.49",
+      "steamReleaseDate": "2018-08-06",
+      "iosReleaseDate": "2019-07-17",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 893677096,
+      "name": "Plants vs. Zombies™",
+      "nameUs": "Plants vs. Zombies™",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3d/a7/31/3da731b8-4808-abd2-b86f-a3ddc00544b1/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 3590,
+      "steamName": "Plants vs. Zombies GOTY Edition",
+      "developer": "PopCap Games, Inc.",
+      "publisher": "PopCap Games, Inc.",
+      "genres": [
+        "策略"
+      ],
+      "genre": "策略",
+      "platforms": [
+        "Steam",
+        "EA"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 98,
+      "steamReviewCount": 43953,
+      "steamPriceUs": "$4.99",
+      "steamReleaseDate": "2009-05-05",
+      "iosReleaseDate": "2014-11-13",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1319618742,
+      "name": "Getting Over It",
+      "nameUs": "Getting Over It",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/fc/3d/a7/fc3da7a7-d272-4738-69a1-ec6bed9c13bc/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 240720,
+      "steamName": "Getting Over It with Bennett Foddy",
+      "developer": "Bennett Foddy",
+      "publisher": "Bennett Foddy",
+      "genres": [
+        "动作"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 84,
+      "steamReviewCount": 42216,
+      "steamPriceUs": "$1.59",
+      "steamReleaseDate": "2017-12-06",
+      "iosReleaseDate": "2017-12-06",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6445884925,
+      "name": "Brotato",
+      "nameUs": "Brotato",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/9c/cd/20/9ccd20d8-5a65-a139-349c-2b98fffa1995/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 1942280,
+      "steamName": "Brotato",
+      "developer": "Blobfish",
+      "publisher": "Blobfish",
+      "genres": [
+        "动作",
+        "休闲",
+        "独立",
+        "角色扮演"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 96,
+      "steamReviewCount": 33948,
+      "steamPriceUs": "$2.99",
+      "steamReleaseDate": "2023-06-23",
+      "iosReleaseDate": "2023-06-07",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1012298403,
+      "name": "Don't Starve: Pocket Edition",
+      "nameUs": "Don't Starve: Pocket Edition",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple112/v4/03/29/5e/03295e4c-5637-9419-83e5-e9939e90370c/Normal_Icon-1x_U007emarketing-0-10-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 219740,
+      "steamName": "Don't Starve",
+      "developer": "Klei Entertainment",
+      "publisher": "Klei Entertainment",
+      "genres": [
+        "冒险",
+        "独立",
+        "模拟"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 96,
+      "steamReviewCount": 33163,
+      "steamPriceUs": "$2.49",
+      "steamReleaseDate": "2013-04-23",
+      "iosReleaseDate": "2015-07-09",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1438091392,
+      "name": "Human: Fall Flat",
+      "nameUs": "Human: Fall Flat",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/12/f5/5b/12f55baa-7157-f20b-34dc-952efa1bcb9a/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 477160,
+      "steamName": "Human Fall Flat",
+      "developer": "No Brakes Games",
+      "publisher": "Curve Games",
+      "genres": [
+        "冒险",
+        "休闲",
+        "独立",
+        "模拟"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 95,
+      "steamReviewCount": 31134,
+      "steamPriceUs": "$5.99",
+      "steamReleaseDate": "2016-07-22",
+      "iosReleaseDate": "2019-06-26",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1445379072,
+      "name": "GRIS",
+      "nameUs": "GRIS",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple114/v4/e3/ef/a7/e3efa728-6f4d-17b6-f6ab-7a4575beea6f/AppIcon-0-0-1x_U007emarketing-0-0-0-9-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/200x200bb.jpg",
+      "steamAppId": 683320,
+      "steamName": "GRIS",
+      "developer": "Nomada Studio",
+      "publisher": "Devolver Digital",
+      "genres": [
+        "冒险",
+        "独立"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 95,
+      "steamReviewCount": 27686,
+      "steamPriceUs": "$2.99",
+      "steamReleaseDate": "2018-12-13",
+      "iosReleaseDate": "2019-08-21",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1573029040,
+      "name": "Alien: Isolation",
+      "nameUs": "Alien: Isolation",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/58/f7/01/58f70113-7310-82af-dc05-619d6f520f37/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 214490,
+      "steamName": "Alien: Isolation",
+      "developer": "Creative Assembly",
+      "publisher": "SEGA",
+      "genres": [
+        "动作"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 92,
+      "steamReviewCount": 27388,
+      "steamPriceUs": "$11.99",
+      "steamReleaseDate": "2014-10-06",
+      "iosReleaseDate": "2021-12-16",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 524731580,
+      "name": "Walking Dead: The Game",
+      "nameUs": "Walking Dead: The Game",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/67/c9/13/67c91339-e0d5-e3a3-11c4-cf2217f7f02e/AppIcon-0-0-1x_U007epad-0-0-0-2-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/200x200bb.jpg",
+      "steamAppId": 207610,
+      "steamName": "The Walking Dead",
+      "developer": "Telltale Games",
+      "publisher": "Skybound Games",
+      "genres": [
+        "冒险"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 97,
+      "steamReviewCount": 25325,
+      "steamPriceUs": "$1.49",
+      "steamReleaseDate": "2012-04-24",
+      "iosReleaseDate": "2012-07-26",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1201642309,
+      "name": "Playdead's INSIDE",
+      "nameUs": "Playdead's INSIDE",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8b/83/ae/8b83ae1c-1be7-89bd-3cfa-211204ba8f2f/AppIcon-0-0-1x_U007emarketing-0-10-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 304430,
+      "steamName": "INSIDE",
+      "developer": "Playdead",
+      "publisher": "Playdead",
+      "genres": [
+        "动作",
+        "冒险",
+        "独立"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 96,
+      "steamReviewCount": 24779,
+      "steamPriceUs": "$2.49",
+      "steamReleaseDate": "2016-07-07",
+      "iosReleaseDate": "2017-12-14",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 982175678,
+      "name": "This War of Mine",
+      "nameUs": "This War of Mine",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/89/0f/06/890f065c-f242-d12b-c833-407119d67c3f/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 282070,
+      "steamName": "This War of Mine",
+      "developer": "11 bit studios",
+      "publisher": "11 bit studios",
+      "genres": [
+        "冒险",
+        "独立",
+        "模拟"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 92,
+      "steamReviewCount": 23201,
+      "steamPriceUs": "$1.99",
+      "steamReleaseDate": "2014-11-14",
+      "iosReleaseDate": "2015-07-15",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 611436052,
+      "name": "Star Wars™: KOTOR",
+      "nameUs": "Star Wars™: KOTOR",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple113/v4/5f/b6/f9/5fb6f9f5-90c3-d3d7-6a29-693e0e9917b2/AppIcon-0-1x_U007emarketing-0-0-GLES2_U002c0-512MB-sRGB-0-0-0-85-220-0-0-0-10.png/200x200bb.jpg",
+      "steamAppId": 32370,
+      "steamName": "STAR WARS™ Knights of the Old Republic™",
+      "developer": "BioWare",
+      "publisher": "LucasArts",
+      "genres": [
+        "冒险",
+        "角色扮演"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 91,
+      "steamReviewCount": 22724,
+      "steamPriceUs": "$4.99",
+      "steamReleaseDate": "2009-09-05",
+      "iosReleaseDate": "2013-05-30",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6449748961,
+      "name": "DEATH STRANDING DIRECTOR'S CUT",
+      "nameUs": "DEATH STRANDING DIRECTOR'S CUT",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/52/21/46/5221468f-2c43-80c3-a117-84de564442d9/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 1850570,
+      "steamName": "DEATH STRANDING DIRECTOR'S CUT",
+      "developer": "KOJIMA PRODUCTIONS",
+      "publisher": " 505 Games",
+      "genres": [
+        "动作",
+        "冒险"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 90,
+      "steamReviewCount": 21527,
+      "steamPriceUs": "$9.99",
+      "steamReleaseDate": "2022-03-30",
+      "iosReleaseDate": "2024-01-29",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1159700098,
+      "name": "去月球-To the Moon",
+      "nameUs": "To the Moon",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple115/v4/b4/70/9a/b4709aac-55d1-21e8-89d4-ccdeccf04a1f/AppIcon-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 206440,
+      "steamName": "To the Moon",
+      "developer": "Freebird Games",
+      "publisher": "Freebird Games",
+      "genres": [
+        "冒险",
+        "独立",
+        "角色扮演"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 95,
+      "steamReviewCount": 19642,
+      "steamPriceUs": "$1.99",
+      "steamReleaseDate": "2012-09-07",
+      "iosReleaseDate": "2017-05-10",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1620883955,
+      "name": "Little Nightmares",
+      "nameUs": "Little Nightmares",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/dc/bd/d0/dcbdd0e4-7831-6c89-95aa-c3888b3c81a8/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 424840,
+      "steamName": "Little Nightmares",
+      "developer": "Tarsier Studios",
+      "publisher": "BANDAI NAMCO Entertainment",
+      "genres": [
+        "冒险"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 94,
+      "steamReviewCount": 19171,
+      "steamPriceUs": "$4.99",
+      "steamReleaseDate": "2017-04-27",
+      "iosReleaseDate": "2023-12-12",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 963230767,
+      "name": "Star Wars™: KOTOR II",
+      "nameUs": "Star Wars™: KOTOR II",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple124/v4/81/05/0b/81050b1f-ad6b-96ca-372c-eb6ebbb1a815/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/200x200bb.jpg",
+      "steamAppId": 208580,
+      "steamName": "STAR WARS™ Knights of the Old Republic™ II - The Sith Lords™",
+      "developer": "Obsidian Entertainment",
+      "publisher": "LucasArts",
+      "genres": [
+        "角色扮演"
+      ],
+      "genre": "角色扮演",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 94,
+      "steamReviewCount": 18122,
+      "steamPriceUs": "$4.99",
+      "steamReleaseDate": "2012-08-23",
+      "iosReleaseDate": "2020-12-18",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1467063160,
+      "name": "Bastion",
+      "nameUs": "Bastion",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple116/v4/ab/16/92/ab169218-bade-02a7-7746-97abc18b86bc/AppIcon-0-0-1x_U007emarketing-0-0-0-6-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/200x200bb.jpg",
+      "steamAppId": 107100,
+      "steamName": "Bastion",
+      "developer": "Supergiant Games",
+      "publisher": "Supergiant Games",
+      "genres": [
+        "动作",
+        "独立",
+        "角色扮演"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 96,
+      "steamReviewCount": 17751,
+      "steamPriceUs": "$2.99",
+      "steamReleaseDate": "2011-08-16",
+      "iosReleaseDate": "2019-11-04",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 948857526,
+      "name": "Transistor",
+      "nameUs": "Transistor",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple118/v4/28/35/d2/2835d23a-ca67-8c72-2e1b-a5069b8be8ef/AppIcon-1x_U007emarketing-85-220-5.png/200x200bb.jpg",
+      "steamAppId": 237930,
+      "steamName": "Transistor",
+      "developer": "Supergiant Games",
+      "publisher": "Supergiant Games",
+      "genres": [
+        "动作",
+        "独立",
+        "角色扮演"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 93,
+      "steamReviewCount": 16211,
+      "steamPriceUs": "$3.99",
+      "steamReleaseDate": "2014-05-20",
+      "iosReleaseDate": "2015-06-11",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1148321705,
+      "name": "Bully: Anniversary Edition",
+      "nameUs": "Bully: Anniversary Edition",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/75/5b/0e/755b0edd-6c98-b54e-8dc3-bd1faf8cc4e0/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 12200,
+      "steamName": "Bully: Scholarship Edition",
+      "developer": "Rockstar New England",
+      "publisher": "Rockstar Games",
+      "genres": [
+        "动作",
+        "冒险"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 80,
+      "steamReviewCount": 15753,
+      "steamPriceUs": "$5.24",
+      "steamReleaseDate": "2008-10-21",
+      "iosReleaseDate": "2016-12-08",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 656951157,
+      "name": "Playdead's LIMBO",
+      "nameUs": "Playdead's LIMBO",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/27/93/37/27933752-b38e-368a-c72f-ecab44dc2ccd/AppIcon-0-0-1x_U007emarketing-0-10-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 48000,
+      "steamName": "LIMBO",
+      "developer": "Playdead",
+      "publisher": "Playdead",
+      "genres": [
+        "动作",
+        "冒险",
+        "独立"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 91,
+      "steamReviewCount": 13281,
+      "steamPriceUs": "$1.24",
+      "steamReleaseDate": "2011-08-02",
+      "iosReleaseDate": "2013-07-03",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1293250289,
+      "name": "Life is Strange: Before Storm",
+      "nameUs": "Life is Strange: Before Storm",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/7a/34/08/7a3408d1-3c99-1e94-b3e8-d626ab419998/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 554620,
+      "steamName": "Life is Strange: Before the Storm",
+      "developer": "Deck Nine",
+      "publisher": "Square Enix",
+      "genres": [
+        "动作",
+        "冒险"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 92,
+      "steamReviewCount": 13120,
+      "steamPriceUs": "$16.99",
+      "steamReleaseDate": "2017-08-31",
+      "iosReleaseDate": "2018-09-21",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1445593893,
+      "name": "Journey",
+      "nameUs": "Journey",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple124/v4/36/de/66/36de66fc-249e-a61a-f091-6552dad1f711/AppIcon-1x_U007emarketing-0-4-85-220.jpeg/200x200bb.jpg",
+      "steamAppId": 638230,
+      "steamName": "Journey",
+      "developer": "thatgamecompany",
+      "publisher": "Annapurna Interactive",
+      "genres": [
+        "冒险",
+        "独立"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 92,
+      "steamReviewCount": 13017,
+      "steamPriceUs": "$2.99",
+      "steamReleaseDate": "2020-06-11",
+      "iosReleaseDate": "2019-08-19",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1517281887,
+      "name": "Baba Is You",
+      "nameUs": "Baba Is You",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ee/d8/e3/eed8e37d-2d8d-ac79-9281-2591265bda49/AppIcon-1x_U007emarketing-0-0-GLES2_U002c0-512MB-sRGB-0-0-0-85-220-0-0-0-8.png/200x200bb.jpg",
+      "steamAppId": 736260,
+      "steamName": "Baba Is You",
+      "developer": "Hempuli Oy",
+      "publisher": "Hempuli Oy",
+      "genres": [
+        "独立"
+      ],
+      "genre": "独立",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 97,
+      "steamReviewCount": 12803,
+      "steamPriceUs": "$10.49",
+      "steamReleaseDate": "2019-03-13",
+      "iosReleaseDate": "2021-06-22",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1616542180,
+      "name": "Into the Breach",
+      "nameUs": "Into the Breach",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/9c/8b/da/9c8bda47-ddc0-6e85-0efd-cb754b19ab71/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 590380,
+      "steamName": "Into the Breach",
+      "developer": "Subset Games",
+      "publisher": "Subset Games",
+      "genres": [
+        "独立",
+        "角色扮演",
+        "模拟",
+        "策略"
+      ],
+      "genre": "角色扮演",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 93,
+      "steamReviewCount": 12796,
+      "steamPriceUs": "$4.64",
+      "steamReleaseDate": "2018-02-27",
+      "iosReleaseDate": "2022-07-01",
+      "alternatives": [],
+      "netflix": true
+    },
+    {
+      "trackId": 6502583855,
+      "name": "Crunchyroll: NecroDancer",
+      "nameUs": "Crunchyroll: NecroDancer",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/55/f6/00/55f60075-3f66-55cd-ef55-c230c654ba6a/AppIcon-0-0-1x_U007epad-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 247080,
+      "steamName": "Crypt of the NecroDancer",
+      "developer": "Brace Yourself Games",
+      "publisher": "Brace Yourself Games",
+      "genres": [
+        "动作",
+        "独立",
+        "角色扮演"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 95,
+      "steamReviewCount": 12627,
+      "steamPriceUs": "$1.49",
+      "steamReleaseDate": "2015-04-23",
+      "iosReleaseDate": "2024-07-25",
+      "alternatives": [],
+      "netflix": true
+    },
+    {
+      "trackId": 1555184523,
+      "name": "My Time at Portia",
+      "nameUs": "My Time at Portia",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/51/30/a2/5130a215-3efc-0a26-e679-9f74b718ee35/AppIcon-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 666140,
+      "steamName": "My Time at Portia",
+      "developer": "Pathea Games",
+      "publisher": "Focus Entertainment",
+      "genres": [
+        "冒险",
+        "休闲",
+        "独立",
+        "角色扮演",
+        "模拟"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 91,
+      "steamReviewCount": 12145,
+      "steamPriceUs": "$5.99",
+      "steamReleaseDate": "2019-01-15",
+      "iosReleaseDate": "2021-08-04",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1453875289,
+      "name": "Hyper Light Drifter",
+      "nameUs": "Hyper Light Drifter",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple116/v4/c3/37/e1/c337e14f-ffda-948e-cd37-c97548f34a23/AppIcon-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 257850,
+      "steamName": "Hyper Light Drifter",
+      "developer": "Heart Machine",
+      "publisher": "Heart Machine",
+      "genres": [
+        "动作",
+        "冒险",
+        "独立",
+        "角色扮演"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 93,
+      "steamReviewCount": 10827,
+      "steamPriceUs": "$4.99",
+      "steamReleaseDate": "2016-03-31",
+      "iosReleaseDate": "2019-07-25",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1621065119,
+      "name": "Ace Attorney Trilogy",
+      "nameUs": "Ace Attorney Trilogy",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple122/v4/00/c6/6f/00c66fb0-2155-e80e-c811-b67de1795236/AppIcon-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 787480,
+      "steamName": "Phoenix Wright: Ace Attorney Trilogy",
+      "developer": "CAPCOM Co., Ltd.",
+      "publisher": "CAPCOM Co., Ltd.",
+      "genres": [
+        "冒险"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 97,
+      "steamReviewCount": 10543,
+      "steamPriceUs": "$7.49",
+      "steamReleaseDate": "2019-04-09",
+      "iosReleaseDate": "2022-06-09",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 515114051,
+      "name": "Baldur's Gate",
+      "nameUs": "Baldur's Gate",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/76/28/38/76283840-1596-3953-ad77-6f4b0ef144d9/AppIcon-BGEE-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 228280,
+      "steamName": "Baldur's Gate: Enhanced Edition",
+      "developer": "Beamdog",
+      "publisher": "Beamdog",
+      "genres": [
+        "冒险",
+        "角色扮演"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 92,
+      "steamReviewCount": 9585,
+      "steamPriceUs": "$3.99",
+      "steamReleaseDate": "2013-01-16",
+      "iosReleaseDate": "2012-11-30",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1230231705,
+      "name": "The Witness",
+      "nameUs": "The Witness",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5c/68/a2/5c68a225-1efb-556d-df0f-ef66b8518a95/AppIcon-0-0-1x_U007emarketing-0-9-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 210970,
+      "steamName": "The Witness",
+      "developer": "Thekla, Inc.",
+      "publisher": "Thekla, Inc.",
+      "genres": [
+        "冒险",
+        "独立"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 82,
+      "steamReviewCount": 9204,
+      "steamPriceUs": "$9.99",
+      "steamReleaseDate": "2016-01-26",
+      "iosReleaseDate": "2017-09-21",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6762813110,
+      "name": "Sifu",
+      "nameUs": "Sifu",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/50/3a/be/503abe1c-f51e-41cf-b7a9-8c04786d6916/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 2138710,
+      "steamName": "Sifu",
+      "developer": "Sloclap",
+      "publisher": "Sloclap",
+      "genres": [
+        "动作",
+        "独立"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 91,
+      "steamReviewCount": 8701,
+      "steamPriceUs": "$9.99",
+      "steamReleaseDate": "2023-03-28",
+      "iosReleaseDate": "2026-10-12",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1424977227,
+      "name": "Titan Quest HD",
+      "nameUs": "Titan Quest HD",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/bb/78/71/bb787134-f846-22e1-5112-f3df38453b1d/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 475150,
+      "steamName": "Titan Quest Anniversary Edition",
+      "developer": "Iron Lore Entertainment",
+      "publisher": "THQ Nordic",
+      "genres": [
+        "动作",
+        "角色扮演"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 89,
+      "steamReviewCount": 8137,
+      "steamPriceUs": "$4.99",
+      "steamReleaseDate": "2016-08-31",
+      "iosReleaseDate": "2018-11-07",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 512142109,
+      "name": "Max Payne Mobile",
+      "nameUs": "Max Payne Mobile",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple128/v4/32/5b/d5/325bd58b-0f0a-611c-d88e-275ca001d1ae/AppIcon-1x_U007emarketing-0-0-GLES2_U002c0-512MB-sRGB-0-0-0-85-220-0-0-0-6.png/200x200bb.jpg",
+      "steamAppId": 12140,
+      "steamName": "Max Payne",
+      "developer": "Remedy Entertainment",
+      "publisher": "Rockstar Games",
+      "genres": [
+        "动作"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 86,
+      "steamReviewCount": 8087,
+      "steamPriceUs": "$3.49",
+      "steamReleaseDate": "2011-01-06",
+      "iosReleaseDate": "2012-04-12",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 911006986,
+      "name": "Banner Saga",
+      "nameUs": "Banner Saga",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple122/v4/ac/27/1f/ac271f6f-279f-5ad8-240c-98158883e9be/mzl.lkiwlllj.png/200x200bb.jpg",
+      "steamAppId": 237990,
+      "steamName": "The Banner Saga",
+      "developer": "Stoic",
+      "publisher": "Stoic Studio",
+      "genres": [
+        "独立",
+        "角色扮演",
+        "策略"
+      ],
+      "genre": "角色扮演",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 88,
+      "steamReviewCount": 7816,
+      "steamPriceUs": "$24.99",
+      "steamReleaseDate": "2014-01-14",
+      "iosReleaseDate": "2014-10-02",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1041260001,
+      "name": "FINAL FANTASY Ⅸ",
+      "nameUs": "FINAL FANTASY Ⅸ",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3d/b4/0d/3db40d5c-0dd7-d1cd-76d8-dbfda4591634/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 377840,
+      "steamName": "FINAL FANTASY IX",
+      "developer": "Square Enix",
+      "publisher": "Square Enix",
+      "genres": [
+        "角色扮演"
+      ],
+      "genre": "角色扮演",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 94,
+      "steamReviewCount": 7231,
+      "steamPriceUs": "$6.29",
+      "steamReleaseDate": "2016-04-14",
+      "iosReleaseDate": "2016-02-09",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 837860959,
+      "name": "Mini Metro",
+      "nameUs": "Mini Metro",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f8/51/c8/f851c84d-1e54-e03e-5eb3-d9f187a5d284/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 287980,
+      "steamName": "Mini Metro",
+      "developer": "Dinosaur Polo Club",
+      "publisher": "Dinosaur Polo Club",
+      "genres": [
+        "独立",
+        "模拟",
+        "策略"
+      ],
+      "genre": "模拟",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 95,
+      "steamReviewCount": 7163,
+      "steamPriceUs": "$7.99",
+      "steamReleaseDate": "2015-11-06",
+      "iosReleaseDate": "2015-12-25",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1601446687,
+      "name": "Streets of Rage 4",
+      "nameUs": "Streets of Rage 4",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/bf/5c/a9/bf5ca90e-bd64-1888-ed1c-5d0d70230d7a/AppIcons-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 985890,
+      "steamName": "Streets of Rage 4",
+      "developer": "Dotemu",
+      "publisher": "Dotemu",
+      "genres": [
+        "动作",
+        "独立"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 93,
+      "steamReviewCount": 7150,
+      "steamPriceUs": "$4.99",
+      "steamReleaseDate": "2020-04-30",
+      "iosReleaseDate": "2022-05-24",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 479431697,
+      "name": "CHRONO TRIGGER (Upgrade Ver.)",
+      "nameUs": "CHRONO TRIGGER (Upgrade Ver.)",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/cb/a9/07/cba90727-83dc-9913-527f-ee4207f7b112/AppIcon-0-0-1x_U007emarketing-0-0-0-5-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/200x200bb.jpg",
+      "steamAppId": 613830,
+      "steamName": "CHRONO TRIGGER®",
+      "developer": "Square Enix",
+      "publisher": "Square Enix",
+      "genres": [
+        "角色扮演"
+      ],
+      "genre": "角色扮演",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 87,
+      "steamReviewCount": 7147,
+      "steamPriceUs": "$7.49",
+      "steamReleaseDate": "2018-02-27",
+      "iosReleaseDate": "2011-12-08",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1613438096,
+      "name": "OXENFREE: Netflix Edition",
+      "nameUs": "OXENFREE: Netflix Edition",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/34/6d/9e/346d9ed2-f75b-1ff7-a059-0f6705dab081/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 388880,
+      "steamName": "Oxenfree",
+      "developer": "Night School Studio",
+      "publisher": "Night School Studio",
+      "genres": [
+        "冒险",
+        "独立"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 91,
+      "steamReviewCount": 6801,
+      "steamPriceUs": "$9.99",
+      "steamReleaseDate": "2016-01-14",
+      "iosReleaseDate": "2022-09-24",
+      "alternatives": [],
+      "netflix": true
+    },
+    {
+      "trackId": 633625517,
+      "name": "Baldur's Gate II: EE",
+      "nameUs": "Baldur's Gate II: EE",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/fa/53/09/fa530947-f82f-c839-081a-6051ad9dae15/AppIcon-BG2EE-0-0-1x_U007emarketing-0-10-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 257350,
+      "steamName": "Baldur's Gate II: Enhanced Edition",
+      "developer": "Beamdog",
+      "publisher": "Beamdog",
+      "genres": [
+        "冒险",
+        "角色扮演"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 91,
+      "steamReviewCount": 5806,
+      "steamPriceUs": "$3.99",
+      "steamReleaseDate": "2013-11-15",
+      "iosReleaseDate": "2013-12-25",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 763692274,
+      "name": "Grand Theft Auto: San Andreas",
+      "nameUs": "Grand Theft Auto: San Andreas",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/c0/02/f2/c002f295-cf73-0278-8e73-d8d1f9e7a9af/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 1547000,
+      "steamName": "Grand Theft Auto: San Andreas – The Definitive Edition",
+      "developer": "Rockstar Games",
+      "publisher": "Rockstar Games",
+      "genres": [
+        "动作",
+        "冒险"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "多半好评",
+      "steamReviewDesc": "Mostly Positive",
+      "steamPositivePct": 78,
+      "steamReviewCount": 5690,
+      "steamPriceUs": "$19.79",
+      "steamReleaseDate": "2023-01-19",
+      "iosReleaseDate": "2013-12-12",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 590250573,
+      "name": "Little Inferno HD",
+      "nameUs": "Little Inferno HD",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple122/v4/0e/7d/bf/0e7dbf53-f8e8-9bfe-f374-47bf6b826a72/AppIcon-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 221260,
+      "steamName": "Little Inferno",
+      "developer": "Tomorrow Corporation",
+      "publisher": "Tomorrow Corporation",
+      "genres": [
+        "冒险",
+        "休闲",
+        "独立"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "好评如潮",
+      "steamReviewDesc": "Overwhelmingly Positive",
+      "steamPositivePct": 95,
+      "steamReviewCount": 5666,
+      "steamPriceUs": "$3.74",
+      "steamReleaseDate": "2012-11-19",
+      "iosReleaseDate": "2013-01-31",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1180101534,
+      "name": "Life Is Strange",
+      "nameUs": "Life Is Strange",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple116/v4/33/08/8d/33088df2-9e40-f200-0a97-7d711c8c1f19/AppIcon-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 1265920,
+      "steamName": "Life is Strange Remastered",
+      "developer": "Deck Nine",
+      "publisher": "Square Enix",
+      "genres": [
+        "动作",
+        "冒险"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 92,
+      "steamReviewCount": 5401,
+      "steamPriceUs": "$7.99",
+      "steamReleaseDate": "2022-02-01",
+      "iosReleaseDate": "2017-12-14",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1466096721,
+      "name": "Neverwinter Nights",
+      "nameUs": "Neverwinter Nights",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ea/ff/07/eaff0761-171c-b244-d453-6b449c355232/AppIcon-0-0-1x_U007emarketing-0-8-0-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 704450,
+      "steamName": "Neverwinter Nights: Enhanced Edition",
+      "developer": "Beamdog",
+      "publisher": "Beamdog",
+      "genres": [
+        "角色扮演"
+      ],
+      "genre": "角色扮演",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 91,
+      "steamReviewCount": 5391,
+      "steamPriceUs": "$3.99",
+      "steamReleaseDate": "2018-03-27",
+      "iosReleaseDate": "2020-08-12",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 459189186,
+      "name": "Machinarium",
+      "nameUs": "Machinarium",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/36/24/08/3624088e-d974-7fa9-4c12-a1da2cb6ab21/AppIcon-0-0-1x_U007emarketing-0-0-0-10-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/200x200bb.jpg",
+      "steamAppId": 40700,
+      "steamName": "Machinarium",
+      "developer": "Amanita Design",
+      "publisher": "Amanita Design",
+      "genres": [
+        "冒险",
+        "独立"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 94,
+      "steamReviewCount": 5367,
+      "steamPriceUs": "$4.99",
+      "steamReleaseDate": "2009-10-16",
+      "iosReleaseDate": "2011-09-08",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6472704261,
+      "name": "Assassin's Creed Mirage",
+      "nameUs": "Assassin's Creed Mirage",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/be/02/11/be021193-54f8-1fa5-50d3-045fdaf25220/AppIcon-1x_U007emarketing-0-8-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 3035570,
+      "steamName": "Assassin's Creed Mirage",
+      "developer": "Ubisoft Bordeaux",
+      "publisher": "Ubisoft",
+      "genres": [
+        "动作",
+        "冒险"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam",
+        "育碧"
+      ],
+      "steamReviewLabel": "多半好评",
+      "steamReviewDesc": "Mostly Positive",
+      "steamPositivePct": 76,
+      "steamReviewCount": 5364,
+      "steamPriceUs": "$14.99",
+      "steamReleaseDate": "2024-10-17",
+      "iosReleaseDate": "2024-06-06",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1464645812,
+      "name": "Company of Heroes",
+      "nameUs": "Company of Heroes",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/66/3f/1d/663f1d86-a094-db4a-205e-c40d1a489df3/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 4560,
+      "steamName": "Company of Heroes - Legacy Edition",
+      "developer": "Relic Entertainment",
+      "publisher": "SEGA",
+      "genres": [
+        "动作",
+        "策略"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 94,
+      "steamReviewCount": 5335,
+      "steamPriceUs": "$7.39",
+      "steamReleaseDate": "2007-07-17",
+      "iosReleaseDate": "2020-02-13",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1264531625,
+      "name": "Tropico",
+      "nameUs": "Tropico",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/f5/a3/f6/f5a3f668-bac9-8b1f-f237-a87d070bc2ca/AppIcon-0-0-1x_U007emarketing-0-0-0-10-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/200x200bb.jpg",
+      "steamAppId": 57690,
+      "steamName": "Tropico 4",
+      "developer": "Haemimont Games",
+      "publisher": "Kalypso Media Digital",
+      "genres": [
+        "模拟",
+        "策略"
+      ],
+      "genre": "模拟",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 91,
+      "steamReviewCount": 5026,
+      "steamPriceUs": "$4.49",
+      "steamReleaseDate": "2011-09-01",
+      "iosReleaseDate": "2018-12-18",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 446760220,
+      "name": "FINAL FANTASY TACTICS :WotL",
+      "nameUs": "FINAL FANTASY TACTICS :WotL",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/f0/82/c1/f082c118-bf14-0591-082d-e81e0cadf3ef/AppIcon-1x_U007emarketing-0-5-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 1004640,
+      "steamName": "FINAL FANTASY TACTICS - The Ivalice Chronicles",
+      "developer": "Square Enix",
+      "publisher": "Square Enix",
+      "genres": [
+        "角色扮演",
+        "策略"
+      ],
+      "genre": "角色扮演",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 91,
+      "steamReviewCount": 4487,
+      "steamPriceUs": "$29.99",
+      "steamReleaseDate": "2025-09-30",
+      "iosReleaseDate": "2011-08-04",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 578448682,
+      "name": "Grand Theft Auto: Vice City",
+      "nameUs": "Grand Theft Auto: Vice City",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple113/v4/57/01/fd/5701fd72-a6a2-35db-0710-30a0fb014cc6/AppIcon-0-1x_U007emarketing-85-220-4.png/200x200bb.jpg",
+      "steamAppId": 1546990,
+      "steamName": "Grand Theft Auto: Vice City – The Definitive Edition",
+      "developer": "Rockstar Games",
+      "publisher": "Rockstar Games",
+      "genres": [
+        "动作",
+        "冒险"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 80,
+      "steamReviewCount": 3386,
+      "steamPriceUs": "$19.79",
+      "steamReleaseDate": "2023-01-19",
+      "iosReleaseDate": "2012-12-06",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 479662730,
+      "name": "Grand Theft Auto III",
+      "nameUs": "Grand Theft Auto III",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple123/v4/b8/c3/a1/b8c3a11d-c7cc-d9a6-7120-880c3ad4412f/AppIcon-0-1x_U007emarketing-85-220-4.png/200x200bb.jpg",
+      "steamAppId": 1546970,
+      "steamName": "Grand Theft Auto III – The Definitive Edition",
+      "developer": "Rockstar Games",
+      "publisher": "Rockstar Games",
+      "genres": [
+        "动作",
+        "冒险"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "褒贬不一",
+      "steamReviewDesc": "Mixed",
+      "steamPositivePct": 66,
+      "steamReviewCount": 3165,
+      "steamPriceUs": "$19.79",
+      "steamReleaseDate": "2023-01-19",
+      "iosReleaseDate": "2011-12-15",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1138916291,
+      "name": "Planescape: Torment",
+      "nameUs": "Planescape: Torment",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f5/86/a1/f586a1bb-106a-0071-cef8-797b5c5d4c2d/AppIcon-PSTEE-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 466300,
+      "steamName": "Planescape: Torment: Enhanced Edition",
+      "developer": "Beamdog",
+      "publisher": "Beamdog",
+      "genres": [
+        "冒险",
+        "角色扮演"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 94,
+      "steamReviewCount": 2823,
+      "steamPriceUs": "$3.99",
+      "steamReleaseDate": "2017-04-11",
+      "iosReleaseDate": "2017-04-11",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6443476726,
+      "name": "World of Goo Remastered",
+      "nameUs": "World of Goo Remastered",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/58/ab/cf/58abcf09-e776-3bc6-2b50-066d51b2c9fd/AppIcon-1x_U007epad-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 22000,
+      "steamName": "World of Goo",
+      "developer": "2D BOY",
+      "publisher": "2D BOY ",
+      "genres": [
+        "独立"
+      ],
+      "genre": "独立",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 92,
+      "steamReviewCount": 2549,
+      "steamPriceUs": "$4.94",
+      "steamReleaseDate": "2008-10-13",
+      "iosReleaseDate": "2023-05-23",
+      "alternatives": [],
+      "netflix": true
+    },
+    {
+      "trackId": 1093396572,
+      "name": "SteamWorld Heist",
+      "nameUs": "SteamWorld Heist",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple71/v4/9a/08/b9/9a08b9ae-d028-e44f-baa3-e548b29785e7/mzl.hmovorpn.png/200x200bb.jpg",
+      "steamAppId": 322190,
+      "steamName": "SteamWorld Heist",
+      "developer": "Image & Form Games",
+      "publisher": "Image & Form Games",
+      "genres": [
+        "角色扮演",
+        "策略"
+      ],
+      "genre": "角色扮演",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 93,
+      "steamReviewCount": 2399,
+      "steamPriceUs": "$1.49",
+      "steamReleaseDate": "2016-06-07",
+      "iosReleaseDate": "2016-11-09",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1279174518,
+      "name": "Flower",
+      "nameUs": "Flower",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple123/v4/22/c9/fd/22c9fd6b-36c6-5efd-09e0-a059f9c9e929/AppIcon-0-0-1x_U007emarketing-0-0-0-4-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/200x200bb.jpg",
+      "steamAppId": 966330,
+      "steamName": "Flower",
+      "developer": "thatgamecompany",
+      "publisher": "Annapurna Interactive",
+      "genres": [
+        "冒险",
+        "休闲"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "多半好评",
+      "steamReviewDesc": "Mostly Positive",
+      "steamPositivePct": 78,
+      "steamReviewCount": 2010,
+      "steamPriceUs": "$1.39",
+      "steamReleaseDate": "2019-02-14",
+      "iosReleaseDate": "2017-09-28",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 909472985,
+      "name": "Icewind Dale",
+      "nameUs": "Icewind Dale",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/6b/18/c2/6b18c278-c378-8e62-3266-05a15716376f/AppIcon-IWDEE-0-0-1x_U007emarketing-0-10-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 321800,
+      "steamName": "Icewind Dale: Enhanced Edition",
+      "developer": "Beamdog",
+      "publisher": "Beamdog",
+      "genres": [
+        "冒险",
+        "角色扮演"
+      ],
+      "genre": "冒险",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 90,
+      "steamReviewCount": 1995,
+      "steamPriceUs": "$3.99",
+      "steamReleaseDate": "2014-10-30",
+      "iosReleaseDate": "2014-11-08",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1113736426,
+      "name": "RollerCoaster Tycoon® Classic",
+      "nameUs": "RollerCoaster Tycoon® Classic",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/05/e8/ee/05e8ee01-7cba-8247-6cab-06ee9e55c2bc/AppIcon-1x_U007epad-0-11-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 683900,
+      "steamName": "RollerCoaster Tycoon® Classic",
+      "developer": "Origin8 Technologies Ltd.",
+      "publisher": "Atari",
+      "genres": [
+        "模拟",
+        "策略"
+      ],
+      "genre": "模拟",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 90,
+      "steamReviewCount": 1982,
+      "steamPriceUs": "$4.99",
+      "steamReleaseDate": "2017-09-28",
+      "iosReleaseDate": "2016-12-20",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1108475553,
+      "name": "Jade Empire™: Special Edition",
+      "nameUs": "Jade Empire™: Special Edition",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple71/v4/11/e3/70/11e3704c-0b9a-1229-6ccf-18e54d3c9cac/mzl.egfyuklq.png/200x200bb.jpg",
+      "steamAppId": 7110,
+      "steamName": "Jade Empire™: Special Edition",
+      "developer": "BioWare",
+      "publisher": "BioWare",
+      "genres": [
+        "角色扮演"
+      ],
+      "genre": "角色扮演",
+      "platforms": [
+        "Steam",
+        "EA"
+      ],
+      "steamReviewLabel": "多半好评",
+      "steamReviewDesc": "Mostly Positive",
+      "steamPositivePct": 76,
+      "steamReviewCount": 1921,
+      "steamPriceUs": "$3.74",
+      "steamReleaseDate": "2007-02-27",
+      "iosReleaseDate": "2016-10-06",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1008692660,
+      "name": "RollerCoaster Tycoon® 3",
+      "nameUs": "RollerCoaster Tycoon® 3",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple49/v4/55/00/e4/5500e4ec-7f8e-afc5-1c4b-49ff89bbacfe/mzl.umjqgugz.png/200x200bb.jpg",
+      "steamAppId": 1368820,
+      "steamName": "RollerCoaster Tycoon® 3: Complete Edition",
+      "developer": "Frontier Developments",
+      "publisher": "Atari",
+      "genres": [
+        "模拟",
+        "策略"
+      ],
+      "genre": "模拟",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 87,
+      "steamReviewCount": 1836,
+      "steamPriceUs": "$4.99",
+      "steamReleaseDate": "2020-09-24",
+      "iosReleaseDate": "2015-08-12",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6504852864,
+      "name": "Exit the Gungeon",
+      "nameUs": "Exit the Gungeon",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/43/9e/7c/439e7c0b-339e-6a6a-9522-9cfa2be41fa9/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 1209490,
+      "steamName": "Exit the Gungeon",
+      "developer": "Dodge Roll",
+      "publisher": "Devolver Digital",
+      "genres": [
+        "动作",
+        "冒险",
+        "独立"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "多半好评",
+      "steamReviewDesc": "Mostly Positive",
+      "steamPositivePct": 75,
+      "steamReviewCount": 1536,
+      "steamPriceUs": "$2.49",
+      "steamReleaseDate": "2020-03-17",
+      "iosReleaseDate": "2025-08-14",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1021566244,
+      "name": "FINAL FANTASY VII",
+      "nameUs": "FINAL FANTASY VII",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/73/cd/c1/73cdc1e3-09e9-3fab-02d6-1b21ff057a14/AppIcon-0-0-1x_U007emarketing-0-7-85-220.png/200x200bb.jpg",
+      "steamAppId": 39140,
+      "steamName": "FINAL FANTASY VII",
+      "developer": "Square Enix",
+      "publisher": "Square Enix",
+      "genres": [
+        "角色扮演"
+      ],
+      "genre": "角色扮演",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 82,
+      "steamReviewCount": 1428,
+      "steamPriceUs": null,
+      "steamReleaseDate": null,
+      "iosReleaseDate": "2015-08-20",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 6447508479,
+      "name": "Warm Snow",
+      "nameUs": "Warm Snow",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e9/02/a9/e902a927-43df-5368-b348-1e1bb8dbcfa1/AppIcon-1x_U007emarketing-0-7-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 1296830,
+      "steamName": "暖雪 Warm Snow",
+      "developer": "BadMudStudio",
+      "publisher": "bilibili",
+      "genres": [
+        "动作",
+        "冒险",
+        "独立",
+        "角色扮演"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": "特别好评",
+      "steamReviewDesc": "Very Positive",
+      "steamPositivePct": 94,
+      "steamReviewCount": 1317,
+      "steamPriceUs": "$12.59",
+      "steamReleaseDate": "2022-01-18",
+      "iosReleaseDate": "2023-10-09",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1179421849,
+      "name": "GRID™ Autosport",
+      "nameUs": "GRID™ Autosport",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/c1/d5/71/c1d5718a-651a-6b18-22a2-f4c91aa2d952/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 255220,
+      "steamName": "GRID Autosport",
+      "developer": "Codemasters Racing",
+      "publisher": "Codemasters",
+      "genres": [
+        "竞速",
+        "体育"
+      ],
+      "genre": "竞速",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": null,
+      "steamReviewDesc": null,
+      "steamPositivePct": null,
+      "steamReviewCount": null,
+      "steamPriceUs": null,
+      "steamReleaseDate": "2014-06-26",
+      "iosReleaseDate": "2017-11-26",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1106831630,
+      "name": "ROME: Total War",
+      "nameUs": "ROME: Total War",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/49/d8/2a/49d82a10-2b9e-abc2-4b2f-f2984a697ce2/rome_AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg",
+      "steamAppId": 4760,
+      "steamName": "Rome: Total War™ - Collection",
+      "developer": "CREATIVE ASSEMBLY",
+      "publisher": "SEGA",
+      "genres": [
+        "策略"
+      ],
+      "genre": "策略",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": null,
+      "steamReviewDesc": null,
+      "steamPositivePct": null,
+      "steamReviewCount": null,
+      "steamPriceUs": null,
+      "steamReleaseDate": "2007-08-28",
+      "iosReleaseDate": "2016-11-10",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1491520571,
+      "name": "Brawlhalla",
+      "nameUs": "Brawlhalla",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e2/e8/c7/e2e8c721-139b-86bd-267a-c37102dd837f/AppIcon-1x_U007emarketing-85-220-6.png/200x200bb.jpg",
+      "steamAppId": 291550,
+      "steamName": "Brawlhalla",
+      "developer": "Blue Mammoth Games",
+      "publisher": "Ubisoft",
+      "genres": [
+        "动作",
+        "独立"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam",
+        "育碧"
+      ],
+      "steamReviewLabel": null,
+      "steamReviewDesc": null,
+      "steamPositivePct": null,
+      "steamReviewCount": null,
+      "steamPriceUs": null,
+      "steamReleaseDate": "2017-10-17",
+      "iosReleaseDate": "2020-08-04",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1520001008,
+      "name": "Warframe",
+      "nameUs": "Warframe",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/fe/59/c6/fe59c61b-4648-2b2d-edde-e0283abfa791/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/200x200bb.jpg",
+      "steamAppId": 230410,
+      "steamName": "Warframe",
+      "developer": "Digital Extremes",
+      "publisher": "Digital Extremes",
+      "genres": [
+        "动作",
+        "角色扮演"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": null,
+      "steamReviewDesc": null,
+      "steamPositivePct": null,
+      "steamReviewCount": null,
+      "steamPriceUs": null,
+      "steamReleaseDate": "2013-03-25",
+      "iosReleaseDate": "2024-02-20",
+      "alternatives": [],
+      "netflix": false
+    },
+    {
+      "trackId": 1612148433,
+      "name": "Moonlighter Netflix Edition",
+      "nameUs": "Moonlighter Netflix Edition",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/bf/6e/c8/bf6ec84c-3f44-fec2-2763-de1fb2788279/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/200x200bb.jpg",
+      "steamAppId": 606150,
+      "steamName": "Moonlighter",
+      "developer": "Digital Sun",
+      "publisher": "11 bit studios",
+      "genres": [
+        "动作",
+        "冒险",
+        "休闲",
+        "独立",
+        "大型多人在线",
+        "角色扮演",
+        "模拟"
+      ],
+      "genre": "动作",
+      "platforms": [
+        "Steam"
+      ],
+      "steamReviewLabel": null,
+      "steamReviewDesc": null,
+      "steamPositivePct": null,
+      "steamReviewCount": null,
+      "steamPriceUs": "$1.99",
+      "steamReleaseDate": "2018-05-29",
+      "iosReleaseDate": "2022-05-24",
+      "alternatives": [],
+      "netflix": true
+    }
+  ]
+}
