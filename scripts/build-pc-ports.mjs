@@ -19,7 +19,9 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const OUT = path.join(ROOT, "data", "pc-ports.json");
-const CACHE_DIR = "/tmp/pcport2";
+// 持久化缓存（原先在 /tmp/pcport2）：每日后台任务要复用前一天的搜索结果 /
+// Steam 核验结果，/tmp 在容器重建后会清空，放回 data/ 下（已 gitignore）。
+const CACHE_DIR = process.env.FGAME_PCPORT_CACHE || path.join(ROOT, "data", "pcport-cache");
 fs.mkdirSync(CACHE_DIR, { recursive: true });
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36";
 const CHEAP_UA = "FGameCatalogue/1.0 (https://github.com/JOLE-WU/FGame)";
@@ -28,6 +30,7 @@ const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slic
 const STAGE = arg("stage") || "all";
 const SKIP_NEW_SEARCH = arg("skipnew") === "1";
 const SKIP_NEW_REVIEWS = arg("noreviews") === "1";
+const REFRESH_ITUNES = arg("refresh") === "1";
 const ONLY = arg("only")?.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean) || null;
 
 // ---------- persistent JSON cache ----------
@@ -451,12 +454,22 @@ const JUNK_STEAM = /(soundtrack|original score|demo\b|playtest|server\b|dedicate
 // =====================================================================
 const APPS_FILE = "apps.json";
 const itunesCache = loadJson("itunes-cache.json", {});
+const itunesStamps = loadJson("itunes-stamps.json", {});
+// --refresh=1（每日后台任务用）：同一条查询 20 小时内命中缓存，超过就重拉，
+// 这样每天都能看到 App Store 新上架 / 新收录的移植，同一天内重跑又不重复请求。
+const ITUNES_FRESH_MS = 20 * 60 * 60 * 1000;
 let itunesDirty = 0;
 let itunesCacheHits = 0;
-const saveItunes = () => { itunesDirty = 0; saveJson("itunes-cache.json", itunesCache); };
+const saveItunes = () => {
+  itunesDirty = 0;
+  saveJson("itunes-cache.json", itunesCache);
+  saveJson("itunes-stamps.json", itunesStamps);
+};
 
 async function itunes(pathAndQuery) {
-  if (itunesCache[pathAndQuery]) { itunesCacheHits++; return itunesCache[pathAndQuery]; }
+  const hit = itunesCache[pathAndQuery];
+  const fresh = !REFRESH_ITUNES || Date.now() - (itunesStamps[pathAndQuery] ?? 0) < ITUNES_FRESH_MS;
+  if (hit && fresh) { itunesCacheHits++; return hit; }
   const url = "https://itunes.apple.com/" + pathAndQuery;
   let data;
   try {
@@ -466,6 +479,7 @@ async function itunes(pathAndQuery) {
     else throw e;
   }
   itunesCache[pathAndQuery] = data;
+  itunesStamps[pathAndQuery] = Date.now();
   if (++itunesDirty >= 10) saveItunes();
   return data;
 }
@@ -544,6 +558,37 @@ async function harvest() {
       if (r?.trackId) apps.set(r.trackId, slimApp(r));
     } catch { /* ignore */ }
     if (seed.trackId && !itunesCache[`lookup?id=${seed.trackId}&country=us`]) await sleep(200);
+  }
+
+  // ---- 榜单发现：付费 / 畅销 / 免费游戏榜 Top 100 ----
+  // 新移植（尤其是刚上架的 PC 游戏）会直接冲进付费榜；每天扫一遍这些榜单，
+  // 再按 id 补全元数据进候选池，由 build 阶段去和 Steam 交叉核验。
+  const chartIds = new Map();
+  for (const chart of ["toppaidapplications", "topgrossingapplications", "topfreeapplications"]) {
+    try {
+      const h0 = itunesCacheHits;
+      const j = await itunes(`us/rss/${chart}/limit=100/genre=6014/json`);
+      if (h0 === itunesCacheHits) await sleep(240);
+      for (const e of j?.feed?.entry ?? []) {
+        const id = Number(e?.id?.attributes?.["im:id"] ?? 0);
+        if (Number.isFinite(id) && id > 0) chartIds.set(id, e?.["im:name"]?.label ?? "");
+      }
+    } catch (e) {
+      console.log("  chart fail", chart, e?.message);
+    }
+  }
+  const missingChart = [...chartIds.keys()].filter((id) => !apps.has(id));
+  console.log("[harvest] chart apps:", chartIds.size, "new to pool:", missingChart.length);
+  for (let i = 0; i < missingChart.length; i += 100) {
+    try {
+      const ids = missingChart.slice(i, i + 100);
+      const j = await itunes(`lookup?id=${ids.join(",")}&country=us`);
+      for (const r of j.results ?? []) {
+        if (r.wrapperType === "software" && r.trackId) apps.set(r.trackId, slimApp(r));
+      }
+    } catch (e) {
+      console.log("  chart lookup fail", e?.message);
+    }
   }
 
   saveItunes();
@@ -829,10 +874,25 @@ async function build() {
   }
   games.sort((a, b) => (b.steamReviewCount ?? -1) - (a.steamReviewCount ?? -1) || a.name.localeCompare(b.name));
 
+  // ---- 保护：上游限流 / 网络故障会让这一轮少很多匹配，绝不拿残缺结果覆盖线上清单 ----
+  let prev = null;
+  try { prev = JSON.parse(fs.readFileSync(OUT, "utf8")); } catch { /* first run */ }
+  const prevGames = Array.isArray(prev?.games) ? prev.games : [];
+  if (prevGames.length >= 30 && games.length < Math.floor(prevGames.length * 0.85)) {
+    console.error(`[build] 本轮只得到 ${games.length} 款（现有 ${prevGames.length} 款），疑似上游数据不全；保留现有快照，不覆盖`);
+    process.exitCode = 2;
+    return;
+  }
+  const prevSteamIds = new Set(prevGames.map((g) => g.steamAppId));
+  const added = games.filter((g) => !prevSteamIds.has(g.steamAppId));
+  const removed = prevGames.filter((g) => !games.some((x) => x.steamAppId === g.steamAppId));
+  console.log(`[build] NEW games (+${added.length}):`, added.slice(0, 40).map((g) => g.name).join(" / ") || "(none)");
+  if (removed.length) console.log(`[build] removed (-${removed.length}):`, removed.slice(0, 20).map((g) => g.name).join(" / "));
+
   const snapshot = {
     at: Date.now(),
     generatedAt: new Date().toISOString(),
-    source: "名录：App Store 开发者全量枚举 + 标题检索，逐条与 Steam 交叉核验（PC 版早于 iOS 版）；评价/价格：Steam appdetails + CheapShark + Apple iTunes Lookup",
+    source: "名录：App Store 开发者全量枚举 + 标题检索 + 每日游戏榜，逐条与 Steam 交叉核验（PC 版早于 iOS 版）；评价/价格：Steam appdetails + CheapShark + Apple iTunes Lookup",
     games,
   };
   fs.writeFileSync(OUT, JSON.stringify(snapshot, null, 2));

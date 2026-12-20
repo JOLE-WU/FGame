@@ -50,5 +50,10 @@ while true; do
     echo "[watchdog] $(date '+%F %T') epic discover snapshot loop down, restarting" >> /tmp/fgame-watchdog.log
     (setsid bash /workspace/FGame/scripts/epic-discover-cron.sh >> /tmp/epic-discover.log 2>&1 9>&- &)
   fi
+  # 每日重新抓取 PC 移植名录（新上架的 Steam→iOS 移植）。
+  if ! pgrep -f "pc-ports-daily.sh" > /dev/null 2>&1; then
+    echo "[watchdog] $(date '+%F %T') pc-ports daily loop down, restarting" >> /tmp/fgame-watchdog.log
+    (setsid bash /workspace/FGame/scripts/pc-ports-daily.sh >> /tmp/pcports-daily.log 2>&1 9>&- &)
+  fi
   sleep 30
 done

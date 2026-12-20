@@ -10355,14 +10355,16 @@ function PullRefreshIndicator({
   indicatorRef,
   phase,
   stamp,
+  failMsg,
 }: {
   indicatorRef: RefObject<HTMLDivElement | null>;
   phase: PtrPhase;
   stamp: string;
+  failMsg: string;
 }) {
   const label =
     phase === "failed"
-      ? "刷新失败 · 请检查网络"
+      ? failMsg
       : phase === "ready"
       ? "松开立即刷新"
       : phase === "refreshing"
@@ -10411,6 +10413,7 @@ function usePullToRefresh(onRefresh: () => Promise<void>) {
   const indicatorRef = useRef<HTMLDivElement | null>(null);
   const [phase, setPhase] = useState<PtrPhase>("idle");
   const [stamp, setStamp] = useState("");
+  const [failMsg, setFailMsg] = useState("刷新失败 · 请检查网络");
   const phaseRef = useRef<PtrPhase>("idle");
   const pullRef = useRef(0);
   const busyRef = useRef(false);
@@ -10559,6 +10562,9 @@ function usePullToRefresh(onRefresh: () => Promise<void>) {
           setStamp(
             new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false }),
           );
+        } else {
+          const why = res.reason instanceof Error ? res.reason.message.trim() : "";
+          setFailMsg(why && why.length <= 24 ? why : "刷新失败 · 请检查网络");
         }
         // 失败（或超时兜底）不再假装「已更新」：明确显示刷新失败并自行收起，
         // 绝不让指示器永久停在「正在刷新…」。
@@ -10593,7 +10599,7 @@ function usePullToRefresh(onRefresh: () => Promise<void>) {
     };
   }, []);
 
-  return { contentRef, indicatorRef, phase, stamp };
+  return { contentRef, indicatorRef, phase, stamp, failMsg };
 }
 
 // ---------- app root ----------
@@ -10652,15 +10658,40 @@ export function App() {
       .getAll()
       .filter((q) => q.getObserversCount() > 0);
     if (!active.length) return;
-    const jobs = Promise.allSettled(active.map((q) => q.fetch()));
+    // 每一条单独记录状态：页面上的主数据（榜单 / 详情 / 价格）刷新成功，
+    // 就算汇率的次要查询失败或超时，也不能把整次下拉报成「刷新失败」。
+    // 之前任何一条 rejected 或 8 秒没跑完都整体报错，弱网下一次 iTunes
+    // 批次变慢就让用户看到「刷新失败 · 请检查网络」。
+    const state = new Map<string, "pending" | "ok" | "err">();
+    const jobs = active.map((q) => {
+      const key = String(q.queryKey[0] ?? "");
+      state.set(key, "pending");
+      return q.fetch().then(
+        () => { state.set(key, "ok"); },
+        () => { state.set(key, "err"); },
+      );
+    });
     let timer = 0;
     const timedOut = new Promise<"timeout">((resolve) => {
-      timer = window.setTimeout(() => resolve("timeout"), 8000);
+      timer = window.setTimeout(() => resolve("timeout"), 12_000);
     });
-    const result = await Promise.race([jobs, timedOut]);
+    const result = await Promise.race([Promise.all(jobs).then(() => "done" as const), timedOut]);
     window.clearTimeout(timer);
-    if (result === "timeout") throw new Error("刷新超时，请检查网络后重试");
-    if (result.some((r) => r.status === "rejected")) throw new Error("刷新失败，请检查网络后重试");
+    const PRIMARY = new Set([
+      "deals", "appPrices", "appStoreSearch", "appStoreRanking",
+      "pcPortGames", "arcadeGames", "freeHistory",
+    ]);
+    const keys = [...state.keys()];
+    const primary = keys.filter((k) => PRIMARY.has(k));
+    const primaryBad = primary.some((k) => state.get(k) !== "ok");
+    const anyErr = keys.some((k) => state.get(k) === "err");
+    if (result === "timeout") {
+      if (primary.length && !primaryBad) return; // 主数据已刷新；慢的只是次要查询
+      throw new Error("刷新超时 · 请检查网络");
+    }
+    if (anyErr && (primaryBad || !primary.length)) {
+      throw new Error("刷新失败 · 请检查网络");
+    }
   };
   const ptr = usePullToRefresh(handlePullRefresh);
   const [session, setSession] = useState<Session | null>(() => loadSession());
@@ -10841,7 +10872,7 @@ export function App() {
     <div className="min-h-screen max-w-full overflow-x-clip bg-[var(--bg)] text-[var(--text)]">
       <SafeAreaTopScrim backgroundColor="var(--bg)" />
       <SafeAreaBottomScrim />
-      <PullRefreshIndicator indicatorRef={ptr.indicatorRef} phase={ptr.phase} stamp={ptr.stamp} />
+      <PullRefreshIndicator indicatorRef={ptr.indicatorRef} phase={ptr.phase} stamp={ptr.stamp} failMsg={ptr.failMsg} />
       <main ref={ptr.contentRef} className="mx-auto w-full max-w-3xl px-[22px] pb-[92px]">
         {dealsQuery.isPending ? (
           <FirstPaintSkeleton />

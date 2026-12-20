@@ -34,3 +34,6 @@ DerivedData/
 
 .DS_Store
 *.log
+
+# PC 移植名录抓取的持久化缓存（搜索/Steam 核验结果，体积较大，不进版本库）
+data/pcport-cache/

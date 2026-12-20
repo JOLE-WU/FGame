@@ -6052,7 +6052,7 @@ const arcadeGameSchema = z.object({
  * Apple iTunes Search/Lookup），随仓库放在 data/pc-ports.json。运行时只
  * 按所选区服批量 Lookup 现价 / 评分，10 分钟缓存；快照文件改动（mtime）
  * 会自动重新读取，重启后不丢。 */
-const PC_PORT_TTL_MS = 10 * 60_000;
+const PC_PORT_TTL_MS = Number(process.env.FGAME_PCPORT_TTL_MS ?? 10 * 60_000);
 const PC_PORT_COUNTRIES = ["cn", "hk", "tw", "jp", "kr", "sg", "us", "gb", "ca", "au", "in", "tr", "ng", "eg"];
 type PcPortSnapshotGame = {
   trackId: number;
@@ -6116,6 +6116,7 @@ const pcPortGameSchema = z.object({
 });
 let pcPortSnapshotCache: { mtime: number; games: PcPortSnapshotGame[] } | null = null;
 const pcPortPriceCache = new Map<string, { at: number; games: PcPortGameOut[] }>();
+const pcPortPriceInflight = new Map<string, Promise<{ at: number; games: PcPortGameOut[] }>>();
 
 function loadPcPortSnapshot(): PcPortSnapshotGame[] {
   const file = process.env.FGAME_PC_PORTS_FILE ?? join(process.cwd(), "data", "pc-ports.json");
@@ -6126,6 +6127,9 @@ function loadPcPortSnapshot(): PcPortSnapshotGame[] {
     const games = Array.isArray(raw.games)
       ? (raw.games as PcPortSnapshotGame[]).filter((g) => g && typeof g.trackId === "number" && typeof g.steamAppId === "number")
       : [];
+    // 每日后台抓取写入新快照后，旧的价格缓存（按 10 分钟 TTL）仍不含新游戏，
+    // 必须一起作废，否则新收录的条目要等缓存过期才出现。
+    if (pcPortSnapshotCache && pcPortSnapshotCache.mtime !== mtime) pcPortPriceCache.clear();
     pcPortSnapshotCache = { mtime, games };
     return games;
   } catch {
@@ -8075,59 +8079,87 @@ export const Actions = {
       if (cached && Date.now() - cached.at < PC_PORT_TTL_MS) {
         return { country, at: cached.at, games: cached.games };
       }
-      const ids = [...new Set(snapshot.map((g) => g.trackId))];
-      const byId = new Map<number, Record<string, unknown>>();
-      let okBatches = 0;
-      const chunks: number[][] = [];
-      for (let i = 0; i < ids.length; i += 120) chunks.push(ids.slice(i, i + 120));
-      await Promise.all(
-        chunks.map(async (chunk) => {
-          try {
-            const res = await fetch(
-              `https://itunes.apple.com/lookup?id=${chunk.join(",")}&country=${country}`,
-              { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(15_000) },
-            );
-            if (!res.ok) return;
-            const body = (await res.json()) as { results?: unknown };
-            okBatches++;
-            for (const row of Array.isArray(body.results) ? (body.results as Record<string, unknown>[]) : []) {
-              const id = Number(row.trackId);
-              if (Number.isFinite(id)) byId.set(id, row);
+
+      const loadFresh = async (): Promise<{ at: number; games: PcPortGameOut[] }> => {
+        const ids = [...new Set(snapshot.map((g) => g.trackId))];
+        const byId = new Map<number, Record<string, unknown>>();
+        let okBatches = 0;
+        const chunks: number[][] = [];
+        for (let i = 0; i < ids.length; i += 120) chunks.push(ids.slice(i, i + 120));
+        await Promise.all(
+          chunks.map(async (chunk) => {
+            try {
+              const res = await fetch(
+                `https://itunes.apple.com/lookup?id=${chunk.join(",")}&country=${country}`,
+                { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(8_000) },
+              );
+              if (!res.ok) return;
+              const body = (await res.json()) as { results?: unknown };
+              okBatches++;
+              for (const row of Array.isArray(body.results) ? (body.results as Record<string, unknown>[]) : []) {
+                const id = Number(row.trackId);
+                if (Number.isFinite(id)) byId.set(id, row);
+              }
+            } catch {
+              // 这一批没拿到：下面按「价格未知」处理，全部失败才整体报错
             }
-          } catch {
-            // 这一批没拿到：下面按「价格未知」处理，全部失败才整体报错
-          }
-        }),
-      );
-      if (okBatches === 0 && chunks.length > 0) {
-        throw new Error("App Store 价格读取失败，请稍后重试");
+          }),
+        );
+        if (okBatches === 0 && chunks.length > 0) {
+          throw new Error("App Store 价格读取失败，请稍后重试");
+        }
+        const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+        const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+        const games: PcPortGameOut[] = snapshot.map((g) => {
+          const row = byId.get(g.trackId);
+          const icon = text(row?.artworkUrl100);
+          return {
+            ...g,
+            name: row ? text(row.trackName) ?? g.name : g.name,
+            iconUrl: icon ? icon.replace(/\/\d+x\d+bb\.(jpg|png)$/i, "/200x200bb.$1") : g.iconUrl,
+            price: num(row?.price),
+            formattedPrice: text(row?.formattedPrice),
+            currency: text(row?.currency) ?? "",
+            available: !!row,
+            storeUrl: text(row?.trackViewUrl) ?? `https://apps.apple.com/${country}/app/id${g.trackId}`,
+            appRating: num(row?.averageUserRating),
+            appRatingCount: num(row?.userRatingCount),
+            iosReleaseDate: row && typeof row.releaseDate === "string" ? row.releaseDate.slice(0, 10) : g.iosReleaseDate,
+          };
+        });
+        games.sort((a, b) => (b.steamReviewCount ?? 0) - (a.steamReviewCount ?? 0));
+        const at = Date.now();
+        pcPortPriceCache.set(country, { at, games });
+        if (pcPortPriceCache.size > 24) {
+          for (const k of [...pcPortPriceCache.keys()].slice(0, 6)) pcPortPriceCache.delete(k);
+        }
+        return { at, games };
+      };
+
+      // 缓存过期时不要让客户端同步等 Apple 的全部批次（一批 iTunes 超时就能把
+      // 整次请求拖过客户端的刷新超时，用户看到的就是「刷新失败」）。最多等
+      // 1.5 秒拿新价格，没拿到先回旧数据，后台继续拉完写回缓存——和 HTTP
+      // stale-while-revalidate 一个效果。
+      if (cached) {
+        let pending = pcPortPriceInflight.get(country);
+        if (!pending) {
+          pending = loadFresh().finally(() => pcPortPriceInflight.delete(country));
+          pending.catch(() => {});
+          pcPortPriceInflight.set(country, pending);
+        }
+        const fresh = await Promise.race([
+          pending,
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+        ]);
+        if (fresh) return { country, at: fresh.at, games: fresh.games };
+        return { country, at: cached.at, games: cached.games };
       }
-      const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
-      const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-      const games: PcPortGameOut[] = snapshot.map((g) => {
-        const row = byId.get(g.trackId);
-        const icon = text(row?.artworkUrl100);
-        return {
-          ...g,
-          name: row ? text(row.trackName) ?? g.name : g.name,
-          iconUrl: icon ? icon.replace(/\/\d+x\d+bb\.(jpg|png)$/i, "/200x200bb.$1") : g.iconUrl,
-          price: num(row?.price),
-          formattedPrice: text(row?.formattedPrice),
-          currency: text(row?.currency) ?? "",
-          available: !!row,
-          storeUrl: text(row?.trackViewUrl) ?? `https://apps.apple.com/${country}/app/id${g.trackId}`,
-          appRating: num(row?.averageUserRating),
-          appRatingCount: num(row?.userRatingCount),
-          iosReleaseDate: row && typeof row.releaseDate === "string" ? row.releaseDate.slice(0, 10) : g.iosReleaseDate,
-        };
-      });
-      games.sort((a, b) => (b.steamReviewCount ?? 0) - (a.steamReviewCount ?? 0));
-      const at = Date.now();
-      pcPortPriceCache.set(country, { at, games });
-      if (pcPortPriceCache.size > 24) {
-        for (const k of [...pcPortPriceCache.keys()].slice(0, 6)) pcPortPriceCache.delete(k);
+      try {
+        return { country, ...(await loadFresh()) };
+      } catch (e) {
+        console.error("[fgame] pcPort price load failed", country, e instanceof Error ? e.message : String(e));
+        throw e;
       }
-      return { country, at, games };
     },
   }),
 

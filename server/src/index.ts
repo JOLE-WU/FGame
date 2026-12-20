@@ -430,6 +430,15 @@ async function writeResponse(web: Response, res: http.ServerResponse, accept: st
 }
 
 const server = http.createServer((req, res) => {
+  const startedAt = Date.now();
+  res.on("finish", () => {
+    const ms = Date.now() - startedAt;
+    // 只留慢请求和错误：正常 action 15–50ms，慢到秒级的多半是上游拖累，
+    // 客户端下拉刷新（12 秒上限）失败时靠这几行日志定位。
+    if (ms >= 1500 || res.statusCode >= 400) {
+      console.error(`[fgame] ${req.method ?? "?"} ${(req.url ?? "").split("?")[0]} ${res.statusCode} ${ms}ms`);
+    }
+  });
   void (async () => {
     try {
       const scope = scopeFromRequest(req);
