@@ -2658,21 +2658,57 @@ const PRICE_REGION_LABEL: Record<string, string> = {
   us: "美国", gb: "英国", ca: "加拿大", au: "澳大利亚", in: "印度",
   tr: "土耳其", ng: "尼日利亚", eg: "埃及",
 };
-// App Store 官方游戏分类 ID（iTunes RSS genre）。6014 = 游戏总榜。
+// App Store 官方游戏分类 ID（与 appark 榜单源一致）。6014 = 游戏总榜。
 const RANK_GAME_GENRES = [
   { id: 6014, label: "全部游戏" },
   { id: 7001, label: "动作" },
   { id: 7002, label: "冒险" },
-  { id: 7003, label: "街机" },
-  { id: 7004, label: "棋盘" },
+  { id: 7003, label: "休闲" },
+  { id: 7004, label: "桌面" },
   { id: 7005, label: "卡牌" },
-  { id: 7012, label: "益智" },
+  { id: 7006, label: "娱乐场" },
+  { id: 7007, label: "骰子" },
+  { id: 7008, label: "教育类" },
+  { id: 7009, label: "家庭聚会" },
+  { id: 7011, label: "音乐" },
+  { id: 7012, label: "益智解谜" },
   { id: 7013, label: "竞速" },
   { id: 7014, label: "角色扮演" },
   { id: 7015, label: "模拟" },
   { id: 7016, label: "体育" },
   { id: 7017, label: "策略" },
-  { id: 7019, label: "文字" },
+  { id: 7018, label: "问答" },
+  { id: 7019, label: "字谜" },
+];
+// App Store 官方应用分类 ID（appark 分类体系；0 = 不筛，后端走应用大组 5000）。
+const RANK_APP_GENRES = [
+  { id: 0, label: "全部软件" },
+  { id: 6007, label: "效率" },
+  { id: 6002, label: "工具" },
+  { id: 6016, label: "娱乐" },
+  { id: 6008, label: "摄影与录像" },
+  { id: 6005, label: "社交" },
+  { id: 6024, label: "购物" },
+  { id: 6015, label: "财务" },
+  { id: 6017, label: "教育" },
+  { id: 6012, label: "生活" },
+  { id: 6013, label: "健康健美" },
+  { id: 6011, label: "音乐" },
+  { id: 6010, label: "导航" },
+  { id: 6003, label: "旅游" },
+  { id: 6004, label: "体育" },
+  { id: 6000, label: "商务" },
+  { id: 6026, label: "软件开发工具" },
+  { id: 6009, label: "新闻" },
+  { id: 6018, label: "图书" },
+  { id: 6023, label: "美食佳饮" },
+  { id: 6001, label: "天气" },
+  { id: 6027, label: "图形和设计" },
+  { id: 6020, label: "医疗" },
+  { id: 6006, label: "参考资料" },
+  { id: 6021, label: "报刊杂志" },
+  { id: 6022, label: "商品指南" },
+  { id: 6025, label: "贴纸" },
 ];
 const ARCADE_KINDS = [
   { key: "all", label: "全部" },
@@ -3474,6 +3510,14 @@ function RankingDetail({
     ["类别", app.genre || "—"],
     ["价格", cny ? `${app.price || "免费"}（≈¥${cnyAmount(cny)}）` : app.price || "免费"],
   ];
+  if (typeof app.rankChange === "number") {
+    rows.push([
+      "较前日",
+      app.rankChange > 0 ? `▲ ${app.rankChange}` : app.rankChange < 0 ? `▼ ${Math.abs(app.rankChange)}` : "持平",
+    ]);
+  }
+  if (typeof app.rankDays === "number" && app.rankDays > 0) rows.push(["霸榜天数", `${app.rankDays} 天`]);
+  if (app.isIap) rows.push(["内购", "有"]);
   if (release) rows.push(["上架日期", release]);
 
   return createPortal(
@@ -3671,6 +3715,7 @@ function ArcadeDetail({
 }
 
 function RankRow({ app, cny, onOpen }: { app: RankingApp; cny?: string | null; onOpen?: (app: RankingApp) => void }) {
+  const change = typeof app.rankChange === "number" ? app.rankChange : null;
   const inner = (
     <>
       <span className="w-6 flex-none text-center font-mono text-[13px] font-black text-[var(--dim2)]">{app.rank}</span>
@@ -3680,8 +3725,23 @@ function RankRow({ app, cny, onOpen }: { app: RankingApp; cny?: string | null; o
         <div className="h-12 w-12 flex-none rounded-[12px] bg-[var(--surface2)]" />
       )}
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-bold text-[var(--text)]">{app.name}</div>
-        <div className="mt-0.5 truncate text-[10px] text-[var(--dim)]">{[app.sellerName, app.genre].filter(Boolean).join(" · ")}</div>
+        <div className="flex items-center gap-1.5">
+          <span className="truncate text-[13px] font-bold text-[var(--text)]">{app.name}</span>
+          {app.isIap ? (
+            <span className="flex-none rounded bg-[var(--surface2)] px-1 py-[1px] font-mono text-[8px] font-semibold text-[var(--dim)]">内购</span>
+          ) : null}
+        </div>
+        <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-[10px] text-[var(--dim)]">
+          <span className="truncate">{[app.sellerName, app.genre].filter(Boolean).join(" · ")}</span>
+          {change != null && change !== 0 ? (
+            <span className={`flex-none font-mono font-semibold ${change > 0 ? "text-[var(--accent)]" : "text-[var(--dim2)]"}`}>
+              {change > 0 ? `▲${change}` : `▼${Math.abs(change)}`}
+            </span>
+          ) : null}
+          {app.rankDays != null && app.rankDays > 0 ? (
+            <span className="flex-none font-mono text-[var(--dim2)]">霸榜{app.rankDays}天</span>
+          ) : null}
+        </div>
       </div>
       <div className="flex-none text-right">
         <div className="flex items-baseline justify-end gap-2 whitespace-nowrap">
@@ -3723,20 +3783,22 @@ function RankingBoard({
 }) {
   const [cc, setCc] = useState(() => (initialRegion === "all" ? "cn" : initialRegion));
   const [kind, setKind] = useState<"apps" | "games">("apps");
-  const [chart, setChart] = useState<"free" | "paid">("free");
+  const [chart, setChart] = useState<"free" | "paid" | "grossing">("free");
   const [genre, setGenre] = useState(6014);
+  const [appGenre, setAppGenre] = useState(0);
   const regionLabel = RANK_REGIONS.find((r) => r.cc === cc)?.label ?? cc.toUpperCase();
   const genreLabel = RANK_GAME_GENRES.find((g) => g.id === genre)?.label ?? "游戏";
+  const appGenreLabel = RANK_APP_GENRES.find((g) => g.id === appGenre)?.label ?? "全部软件";
   const query = useQuery({
-    queryKey: ["appRanking", cc, kind, chart, kind === "games" ? genre : 0],
+    queryKey: ["appRanking", cc, kind, chart, kind === "games" ? genre : appGenre],
     queryFn: () =>
       api.appStoreRanking({
         country: cc,
         kind,
         chart,
-        genre: kind === "games" ? genre : undefined,
-        // Apple 的 RSS 榜单接口上限就是 100 条（limit=200 也只回 100），
-        // 再往上要多页拼历史快照，这里取满 100，搜索的覆盖面跟着变成前 100。
+        genre: kind === "games" ? genre : appGenre || undefined,
+        // appark / Apple 榜单上限 100 条（appark 游客 page_size=50：后端翻 2 页拼满）。
+        // 这里取满 100，搜索的覆盖面跟着变成前 100。
         limit: 100,
       }),
     staleTime: 10 * 60_000,
@@ -3749,11 +3811,12 @@ function RankingBoard({
     : apps;
   const showCny = needsCnyPrice(cc, chart);
   const rates = useCnyRates(showCny);
+  const chartLabel = chart === "free" ? "免费榜" : chart === "paid" ? "付费榜" : "畅销榜";
   const meta: RankingMeta = {
     cc,
     regionLabel,
-    boardLabel: kind === "games" ? `${genreLabel}榜` : "App 总榜",
-    chartLabel: chart === "free" ? "免费榜" : "付费榜",
+    boardLabel: kind === "games" ? `${genreLabel}榜` : appGenre ? `${appGenreLabel}榜` : "App 总榜",
+    chartLabel,
   };
   return (
     <div className="mt-4 pb-2" data-board="ranking">
@@ -3769,6 +3832,7 @@ function RankingBoard({
       <FilterRow label="榜单">
         <FilterChip active={chart === "free"} onClick={() => setChart("free")}>免费榜</FilterChip>
         <FilterChip active={chart === "paid"} onClick={() => setChart("paid")}>付费榜</FilterChip>
+        <FilterChip active={chart === "grossing"} onClick={() => setChart("grossing")}>畅销榜</FilterChip>
       </FilterRow>
       {kind === "games" ? (
         <FilterRow label="种类">
@@ -3776,13 +3840,19 @@ function RankingBoard({
             <FilterChip key={g.id} active={genre === g.id} onClick={() => setGenre(g.id)}>{g.label}</FilterChip>
           ))}
         </FilterRow>
-      ) : null}
+      ) : (
+        <FilterRow label="种类">
+          {RANK_APP_GENRES.map((g) => (
+            <FilterChip key={g.id} active={appGenre === g.id} onClick={() => setAppGenre(g.id)}>{g.label}</FilterChip>
+          ))}
+        </FilterRow>
+      )}
       {query.isPending ? (
         <p className="py-10 text-center text-sm text-[var(--dim)]">正在读取{regionLabel}榜单…</p>
       ) : query.isError ? (
-        <EmptyNote title="榜单暂时读不到" sub="Apple 接口没响应或网络超时，稍后重试；切回「限免情报」不受影响。" />
+        <EmptyNote title="榜单暂时读不到" sub="榜单接口没响应或网络超时，稍后重试；切回「限免情报」不受影响。" />
       ) : apps.length === 0 ? (
-        <EmptyNote title="这个组合暂时没有数据" sub="换个区服、免费/付费，或换一个游戏种类看看。" />
+        <EmptyNote title="这个组合暂时没有数据" sub="换个区服、免费/付费/畅销，或换一个种类看看。" />
       ) : (
         <div className="mt-3 flex flex-col gap-[9px]">
           {showCny ? (
@@ -3791,7 +3861,7 @@ function RankingBoard({
           {shown.length === 0 ? (
             <EmptyNote
               title="这一榜里没有匹配"
-              sub={`「${(search ?? "").trim()}」不在${regionLabel}这个榜的前 100 名里。换区服或切免费/付费试试；要搜全库请到「限免情报」页的搜索框。`}
+              sub={`「${(search ?? "").trim()}」不在${regionLabel}这个榜的前 100 名里。换区服或切榜单试试；要搜全库请到「限免情报」页的搜索框。`}
             />
           ) : (
             shown.map((a) => (

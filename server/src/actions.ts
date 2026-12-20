@@ -5752,13 +5752,157 @@ function bundleVendor(bundleId: string | null): string {
   return bundleId.toLowerCase().split(".").slice(0, 2).join(".");
 }
 
-// Rankings refresh slowly; cache 6h to match the background warm interval so
-// a cold 20s-timeout request almost never has to hit Apple's flaky v2 feed.
-const APP_RANKING_TTL_MS = 6 * 60 * 60_000;
+// appark 主源实测约 1s 响应、每小时刷新；榜单缓存 10 分钟即可保持数据新鲜，
+// 后台预热（每 6h）继续负责提前填充，几乎不会让用户等待冷请求。
+const APP_RANKING_TTL_MS = 10 * 60_000;
 const GAME_GENRE_IDS = new Set([
   6014, 7001, 7002, 7003, 7004, 7005, 7006, 7007, 7008, 7009,
   7011, 7012, 7013, 7014, 7015, 7016, 7017, 7018, 7019,
 ]);
+/* ---------- Appark 实时榜单源（appark.ai） ----------
+ * https://appark.ai/api/charts/top-charts 免登录可读（游客单页 ≤ 50 条，
+ * 一次请求同时返回免费/付费/畅销三榜）。分类沿用 App Store 官方 ID 体系：
+ * 5000=应用大组，6014=游戏大组，6000–6027=应用子类，7001–7019=游戏子类。 */
+const APPARK_CHARTS_URL = "https://appark.ai/api/charts/top-charts";
+const APPARK_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
+const APPARK_APPS_GROUP = 5000;
+const APPARK_GAMES_GROUP = 6014;
+const APPARK_APP_GENRE_NAMES: Record<number, string> = {
+  6018: "图书", 6000: "商务", 6022: "商品指南", 6026: "软件开发工具", 6017: "教育",
+  6016: "娱乐", 6015: "财务", 6023: "美食佳饮", 6027: "图形和设计", 6013: "健康健美",
+  6012: "生活", 6021: "报刊杂志", 6020: "医疗", 6011: "音乐", 6010: "导航",
+  6009: "新闻", 6008: "摄影与录像", 6007: "效率", 6006: "参考资料", 6024: "购物",
+  6005: "社交", 6004: "体育", 6025: "贴纸", 6003: "旅游", 6002: "工具", 6001: "天气",
+};
+const APPARK_GAME_GENRE_NAMES: Record<number, string> = {
+  7001: "动作", 7002: "冒险", 7003: "休闲", 7004: "桌面", 7005: "卡牌",
+  7006: "娱乐场", 7007: "骰子", 7008: "教育类", 7009: "家庭聚会", 7011: "音乐",
+  7012: "益智解谜", 7013: "竞速", 7014: "角色扮演", 7015: "模拟", 7016: "体育",
+  7017: "策略", 7018: "问答", 7019: "字谜",
+};
+const APPARK_GENRE_NAMES: Record<number, string> = {
+  ...APPARK_APP_GENRE_NAMES,
+  ...APPARK_GAME_GENRE_NAMES,
+  6014: "游戏",
+};
+const APP_GENRE_IDS = new Set(Object.keys(APPARK_APP_GENRE_NAMES).map(Number));
+const CC_CURRENCY: Record<string, string> = {
+  cn: "CNY", us: "USD", jp: "JPY", hk: "HKD", in: "INR", tw: "TWD", gb: "GBP",
+  kr: "KRW", sg: "SGD", au: "AUD", tr: "TRY", ng: "NGN", eg: "EGP",
+};
+const CC_SYMBOL: Record<string, string> = {
+  CNY: "¥", USD: "$", JPY: "¥", HKD: "HK$", INR: "₹", TWD: "NT$", GBP: "£",
+  KRW: "₩", SGD: "S$", AUD: "A$", TRY: "₺", NGN: "₦", EGP: "E£",
+};
+type ApparkRow = {
+  rank?: number;
+  app_id?: string | number;
+  app_name?: string;
+  developer_name?: string;
+  icon?: string;
+  price_formatted?: string;
+  is_iap?: boolean;
+  category_ids?: number[];
+  rank_change?: number;
+  rank_days?: number;
+  sub_chart?: { sub_category?: number; sub_rank?: number } | null;
+};
+type ApparkCharts = { free: ApparkRow[]; paid: ApparkRow[]; grossing: ApparkRow[] };
+/** appark 接口 date 必填：取 Asia/Shanghai 当天日期（YYYY-MM-DD）。 */
+function apparkDateStr(d = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Shanghai",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 10);
+  }
+}
+/** appark 的 price_formatted 是 "USD 2.99" / "CNY 6" 这种「币种代码 + 金额」，
+ *  转成区服惯用符号（$2.99 / ¥6）与榜单其余部分保持一致。 */
+function prettifyApparkPrice(raw: string): string {
+  const m = raw.trim().match(/^([A-Z]{3})\s+(.+)$/);
+  if (!m) return raw.trim();
+  const sym = m[1] ? CC_SYMBOL[m[1]] : undefined;
+  return sym ? `${sym}${m[2] ?? ""}` : raw.trim();
+}
+/**
+ * 拉 appark 实时榜单：一次拿免费/付费/畅销三榜，每页 50 条，最多翻 `pages` 页。
+ * 失败 / 返回空 → null，由调用方回退 Apple 官方 RSS。
+ */
+async function fetchApparkCharts(country: string, category: number, pages = 2): Promise<ApparkCharts | null> {
+  const date = apparkDateStr();
+  const out: ApparkCharts = { free: [], paid: [], grossing: [] };
+  for (let page = 1; page <= pages; page++) {
+    const url = `${APPARK_CHARTS_URL}?category=${category}&platform=1&country=${encodeURIComponent(country)}&date=${date}&page=${page}&page_size=50`;
+    try {
+      const res = await fetch(url, {
+        headers: {
+          "User-Agent": APPARK_UA,
+          Accept: "application/json",
+          Referer: "https://appark.ai/cn/top-charts/app-store",
+        },
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!res.ok) break;
+      const json = (await res.json()) as {
+        code?: number;
+        data?: { top_free?: ApparkRow[]; top_paid?: ApparkRow[]; top_grossing?: ApparkRow[] } | null;
+      };
+      if (json?.code !== 100000 || !json.data) break;
+      const tf = Array.isArray(json.data.top_free) ? json.data.top_free : [];
+      const tp = Array.isArray(json.data.top_paid) ? json.data.top_paid : [];
+      const tg = Array.isArray(json.data.top_grossing) ? json.data.top_grossing : [];
+      out.free.push(...tf);
+      out.paid.push(...tp);
+      out.grossing.push(...tg);
+      if (tf.length < 50) break; // no further pages
+    } catch {
+      break;
+    }
+  }
+  if (!out.free.length && !out.paid.length && !out.grossing.length) return null;
+  return out;
+}
+/** appark 行是否属于游戏（category_ids 含 6014 或 7001–7019 任一游戏子类）。 */
+function apparkRowIsGame(r: ApparkRow): boolean {
+  const ids = Array.isArray(r.category_ids) ? r.category_ids : [];
+  return ids.includes(6014) || ids.some((c) => c >= 7001 && c <= 7019);
+}
+/** appark 榜单行 → 榜单输出结构（榜单详情/列表共用）。 */
+function apparkRowToRanking(r: ApparkRow, country: string, fallbackRank: number): RankingAppOut | null {
+  const trackId = Number(r.app_id);
+  const name = String(r.app_name ?? "").trim();
+  if (!Number.isFinite(trackId) || trackId <= 0 || !name) return null;
+  const catIds = Array.isArray(r.category_ids) ? r.category_ids : [];
+  const subCat = r.sub_chart && typeof r.sub_chart === "object"
+    ? Number(r.sub_chart.sub_category)
+    : NaN;
+  const genreName =
+    APPARK_GENRE_NAMES[subCat] ??
+    catIds.map((c) => APPARK_GENRE_NAMES[c]).find(Boolean) ??
+    null;
+  const rawPrice = String(r.price_formatted ?? "").trim();
+  return {
+    rank: typeof r.rank === "number" ? r.rank : fallbackRank,
+    trackId,
+    name,
+    iconUrl: r.icon ? String(r.icon) : null,
+    storeUrl: `https://apps.apple.com/${country}/app/id${trackId}`,
+    sellerName: r.developer_name ? String(r.developer_name) : null,
+    genre: genreName,
+    price: rawPrice ? prettifyApparkPrice(rawPrice) : "免费",
+    currency: CC_CURRENCY[country] ?? "",
+    releaseDate: null,
+    rankChange: typeof r.rank_change === "number" ? r.rank_change : null,
+    rankDays: typeof r.rank_days === "number" ? r.rank_days : null,
+    isIap: typeof r.is_iap === "boolean" ? r.is_iap : undefined,
+  };
+}
 type RankingAppOut = {
   rank: number;
   trackId: number;
@@ -5770,6 +5914,12 @@ type RankingAppOut = {
   price: string;
   currency: string;
   releaseDate: string | null;
+  /** Appark 源附加：较前日的排名变化（+ 升 / - 降 / 0 持平）。 */
+  rankChange?: number | null;
+  /** Appark 源附加：连续在榜天数。 */
+  rankDays?: number | null;
+  /** Appark 源附加：是否含内购。 */
+  isIap?: boolean;
 };
 const appRankingCache = new Map<string, { at: number; apps: RankingAppOut[] }>();
 
@@ -5881,6 +6031,9 @@ const rankingAppSchema = z.object({
   price: z.string(),
   currency: z.string(),
   releaseDate: z.string().nullable(),
+  rankChange: z.number().nullable().optional(),
+  rankDays: z.number().nullable().optional(),
+  isIap: z.boolean().optional(),
 });
 const arcadeGameSchema = z.object({
   trackId: z.number(),
@@ -7102,11 +7255,11 @@ export const Actions = {
   }),
 
   appStoreRanking: defineAction({
-    description: "Returns an official App Store chart for one storefront. Supports apps vs games, free vs paid charts, and any game sub-genre; data comes from Apple's iTunes RSS feed. Cached 10 minutes per combination.",
+    description: "Returns an App Store chart for one storefront: apps vs games, free/paid/grossing, and any App Store genre (app sub-category or game sub-genre). Primary source is appark.ai's live chart API (free/paid/grossing in one call, with rank change / days on chart / IAP flag); falls back to Apple's official iTunes RSS when appark is unavailable. Cached 10 minutes per combination.",
     request: z.object({
       country: z.string().trim().min(2).max(5).optional(),
       kind: z.enum(["apps", "games"]).optional(),
-      chart: z.enum(["free", "paid"]).optional(),
+      chart: z.enum(["free", "paid", "grossing"]).optional(),
       genre: z.number().int().positive().optional(),
       limit: z.number().int().min(10).max(100).optional(),
       /** Internal: background cache warmer allows longer timeouts + retries. */
@@ -7115,7 +7268,7 @@ export const Actions = {
     response: z.object({
       country: z.string(),
       kind: z.enum(["apps", "games"]),
-      chart: z.enum(["free", "paid"]),
+      chart: z.enum(["free", "paid", "grossing"]),
       genre: z.number().nullable(),
       apps: z.array(rankingAppSchema),
       ok: z.boolean(),
@@ -7123,16 +7276,19 @@ export const Actions = {
     async handler(_ctx, args) {
       const country = APP_RANKING_COUNTRIES.has(args.country ?? "cn") ? (args.country ?? "cn") : "cn";
       const kind = args.kind === "games" ? "games" : "apps";
-      const chart = args.chart === "paid" ? "paid" : "free";
+      const chart =
+        args.chart === "paid" ? "paid" : args.chart === "grossing" ? "grossing" : "free";
       const limit = Math.min(100, Math.max(10, args.limit ?? 50));
-      // Games support any game sub-genre via v1 RSS; default 6014 (all games).
-      // Apps no longer use a genre — see the v2 software-chart path below.
+      // Games: any game sub-genre (6014 = all games). Apps: any app sub-category
+      // (6000–6027, excluding 6014 Games); null = the whole apps group (5000).
       const genre =
         kind === "games"
           ? args.genre && GAME_GENRE_IDS.has(args.genre)
             ? args.genre
             : 6014
-          : null;
+          : args.genre && APP_GENRE_IDS.has(args.genre)
+            ? args.genre
+            : null;
       const cacheKey = `${country}:${kind}:${chart}:${genre ?? 0}:${limit}`;
       const empty = { country, kind, chart, genre, apps: [] as RankingAppOut[], ok: false };
       const cached = appRankingCache.get(cacheKey);
@@ -7143,6 +7299,49 @@ export const Actions = {
         v && typeof v === "object" ? (v as Record<string, unknown>) : {};
       const attrs = (v: unknown): Record<string, unknown> => rec(rec(v).attributes);
       const apps: RankingAppOut[] = [];
+
+      // Primary source: appark.ai live charts (3 charts at once + rank change /
+      // days on chart / IAP flag). Falls back to Apple's official RSS below
+      // when appark is unreachable or returns nothing.
+      const apparkCategory =
+        kind === "games" ? (genre ?? APPARK_GAMES_GROUP) : (genre ?? APPARK_APPS_GROUP);
+      try {
+        const charts = await fetchApparkCharts(country, apparkCategory, limit > 50 ? 2 : 1);
+        if (charts) {
+          let rows =
+            chart === "paid" ? charts.paid : chart === "grossing" ? charts.grossing : charts.free;
+          // appark 的「应用大组 5000」不返回畅销榜（数组为空）；改用全部分类 36
+          // 的畅销榜，过滤掉游戏（6014 / 7001–7019），得到纯软件畅销榜，
+          // 并重排为连续序号（整体榜里的名次会因中间夹着游戏而跳号）。
+          if (rows.length === 0 && chart === "grossing" && kind === "apps" && !genre) {
+            const all = await fetchApparkCharts(country, 36, limit > 50 ? 4 : 2);
+            if (all) {
+              rows = all.grossing
+                .filter((r) => !apparkRowIsGame(r))
+                .map((r, i) => ({ ...r, rank: i + 1 }));
+            }
+          }
+          for (const r of rows) {
+            if (apps.length >= limit) break;
+            const row = apparkRowToRanking(r, country, apps.length + 1);
+            if (row) apps.push(row);
+          }
+          if (apps.length > 0) {
+            appRankingCache.set(cacheKey, { at: Date.now(), apps });
+            if (appRankingCache.size > 120) {
+              for (const k of [...appRankingCache.keys()].slice(0, 40)) appRankingCache.delete(k);
+            }
+            return { country, kind, chart, genre, apps, ok: true };
+          }
+        }
+      } catch {
+        // appark unreachable — fall through to Apple's official RSS
+      }
+
+      // Apple 的 RSS 只有免费/付费两榜，没有畅销榜；appark 取不到时返回旧缓存或空。
+      if (chart === "grossing") {
+        return cached ? { country, kind, chart, genre, apps: cached.apps, ok: true } : empty;
+      }
 
       if (kind === "apps") {
         // Apple v1 `topfreeapplications`/`toppaidapplications` is a MIXED chart
