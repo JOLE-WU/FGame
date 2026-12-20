@@ -10656,7 +10656,11 @@ export function App() {
     const active = queryClient
       .getQueryCache()
       .getAll()
-      .filter((q) => q.getObserversCount() > 0);
+      // enabled:false 的 query 也在缓存里、也挂着 observer（比如搜索词为空时的
+      // appStoreSearch：`enabled: 搜索词长度 >= 2`）。直接 q.fetch() 会无视
+      // enabled 硬发请求——空搜索词被服务端 zod 400 拒绝，于是只要在「应用」
+      // 页下拉刷新就必然「刷新失败」。所以这里只刷新真正启用的查询。
+      .filter((q) => q.getObserversCount() > 0 && (q.options as { enabled?: unknown }).enabled !== false);
     if (!active.length) return;
     // 每一条单独记录状态：页面上的主数据（榜单 / 详情 / 价格）刷新成功，
     // 就算汇率的次要查询失败或超时，也不能把整次下拉报成「刷新失败」。
