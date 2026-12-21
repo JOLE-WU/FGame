@@ -205,6 +205,7 @@ private func fgameClaimTopScript() -> String {
     return """
     (function () {
       var ACTIVE = true;
+      var clickedCta = false;
       function ev(step) {
         try {
           var q = 'fgame://claim-ev?step=' + encodeURIComponent(step);
@@ -220,34 +221,53 @@ private func fgameClaimTopScript() -> String {
         var nodes = document.querySelectorAll(sel);
         for (var i = 0; i < nodes.length; i++) {
           var n = nodes[i], t = (n.innerText || n.textContent || '').trim().toLowerCase();
+          if (!t || n.disabled || !visible(n)) continue;
           for (var j = 0; j < texts.length; j++) {
-            if (t.indexOf(texts[j]) >= 0 && visible(n)) { n.click(); return true; }
+            if (t.indexOf(texts[j]) >= 0) { n.click(); return true; }
           }
         }
         return false;
+      }
+      // Epic 新版移动结算页把免费 CTA 写成「添加到库」(Add to Library)，
+      // 不再是「获取」；取消/关闭/下载/登录类按钮一律不点。
+      function findCta() {
+        var nodes = document.querySelectorAll('button, [role="button"]');
+        var words = ['添加到库', '添加至库', 'add to library', '立即领取', '下订单', '立即下单',
+                     '确认订单', 'confirm order', 'place order', 'complete order', 'buy now'];
+        for (var i = 0; i < nodes.length; i++) {
+          var n = nodes[i], t = (n.innerText || n.textContent || '').trim().toLowerCase();
+          if (!t || n.disabled || !visible(n)) continue;
+          if (/取消|关闭|返回|下载|登录|注册|加入购物车|愿望|cancel|close|download|sign in|log in|wishlist/.test(t)) continue;
+          for (var j = 0; j < words.length; j++) {
+            if (t.indexOf(words[j]) >= 0) return n;
+          }
+        }
+        return null;
       }
       function tick() {
         if (!ACTIVE) return;
         try {
           var txt = (document.body && document.body.innerText || '').toLowerCase();
-          if (txt.indexOf('thanks for your order') >= 0) { ev('success'); ACTIVE = false; return; }
-          if (txt.indexOf('already own') >= 0 || txt.indexOf('in library') >= 0) { ev('owned'); ACTIVE = false; return; }
-          // "Account id is missing" / "发生意外错误" is Epic's checkout error
-          // when the SAME browser session has no signed-in Epic account. The
-          // reference one-tap flows all require signing in first. Report it as
-          // a dedicated step so native can open the sign-in page in this very
-          // WKWebView (shared cookies) and then resume — not spin to timeout.
-          if (txt.indexOf('account id is missing') >= 0 || txt.indexOf('发生意外错误') >= 0 ||
-              txt.indexOf('account id is not') >= 0) {
-            ev('needlogin'); ACTIVE = false; return;
+          if (txt.indexOf('thanks for your order') >= 0 || txt.indexOf('thank you for your order') >= 0 ||
+              txt.indexOf('added to your library') >= 0 || txt.indexOf('added to library') >= 0 ||
+              txt.indexOf('感谢您的订单') >= 0 || txt.indexOf('感谢您的购买') >= 0 ||
+              txt.indexOf('已添加到库') >= 0 || txt.indexOf('已添加至库') >= 0) {
+            ev('success'); ACTIVE = false; return;
           }
-          // Epic's checkout error screen. In practice these are almost always
-          // a missing/stale signed-in Epic session in THIS web view (the same
-          // root cause as "Account id is missing"), so route them through the
-          // login gate rather than giving up: open the sign-in page here, then
-          // auto-resume the same offer. Include the Chinese texts ("未知错误",
-          // "发生错误") — Epic localises the checkout errors by account locale.
-          if (txt.indexOf('unknown error') >= 0 || txt.indexOf('something went wrong') >= 0 ||
+          if (txt.indexOf('already own') >= 0 || txt.indexOf('in library') >= 0 || txt.indexOf('in your library') >= 0 ||
+              txt.indexOf('已在您的库中') >= 0 || txt.indexOf('已在库中') >= 0) {
+            ev('owned'); ACTIVE = false; return;
+          }
+          if (txt.indexOf('captcha') >= 0 || txt.indexOf('验证码') >= 0) {
+            ev('captcha'); ACTIVE = false; return;
+          }
+          // "Account id is missing" / "发生意外错误" and every localised
+          // checkout error ("在尝试处理您的请求时发生错误…") mean this WebView
+          // session can't finish the order. Report needlogin so native opens
+          // the official sign-in page here and retries the same offer.
+          if (txt.indexOf('account id is missing') >= 0 || txt.indexOf('account id is not') >= 0 ||
+              txt.indexOf('发生意外错误') >= 0 || txt.indexOf('an unexpected error') >= 0 ||
+              txt.indexOf('unknown error') >= 0 || txt.indexOf('something went wrong') >= 0 ||
               txt.indexOf('an error occurred') >= 0 || txt.indexOf('we couldn\'t') >= 0 ||
               txt.indexOf('未知错误') >= 0 || txt.indexOf('发生错误') >= 0 ||
               txt.indexOf('出现错误') >= 0 || txt.indexOf('出了点问题') >= 0) {
@@ -255,21 +275,32 @@ private func fgameClaimTopScript() -> String {
           }
           // Never AUTO-CLICK on Epic's sign-in/auth pages — they have their own
           // "Continue" buttons and must be driven by the human logging in.
-          // Text detection above still runs there, so needlogin is caught even
-          // when Epic renders the error under an /id/* or *login* URL.
           var path = (window.location.pathname || '').toLowerCase();
           if (path.indexOf('/id/') >= 0 || path.indexOf('login') >= 0) {
             setTimeout(tick, 700); return;
           }
           var agree = document.querySelector('#agree') || document.querySelector('input[type=checkbox][id*=agree]');
           if (agree && !agree.checked && visible(agree)) { agree.click(); }
-          var accepted = clickText('button', ['accept', 'i accept', 'yes, buy now', 'continue']);
+          var accepted = clickText('button', ['i accept', 'yes, buy now', '我接受', '同意并继续']);
           if (accepted) { ev('accepted'); }
-          var cta = document.querySelector('button[data-testid="purchase-cta-button"]');
-          if (cta && visible(cta)) {
-            var ct = (cta.innerText || '').trim().toLowerCase();
-            if (ct.indexOf('get') >= 0 || ct.indexOf('buy') >= 0) { cta.click(); ev('cta'); }
-            else if (ct.indexOf('in library') >= 0) { ev('owned'); ACTIVE = false; return; }
+          if (!clickedCta) {
+            var target = null;
+            var cta = document.querySelector('button[data-testid="purchase-cta-button"]');
+            if (cta && visible(cta) && !cta.disabled) {
+              var ct = (cta.innerText || '').trim().toLowerCase();
+              if (ct.indexOf('in library') >= 0 || ct.indexOf('已在库') >= 0) { ev('owned'); ACTIVE = false; return; }
+              if (ct.indexOf('get') >= 0 || ct.indexOf('buy') >= 0 || ct.indexOf('add to library') >= 0 ||
+                  ct.indexOf('获取') >= 0 || ct.indexOf('购买') >= 0 || ct.indexOf('领取') >= 0 || ct.indexOf('添加到库') >= 0) {
+                target = cta;
+              }
+            }
+            if (!target) target = findCta();
+            if (target) {
+              clickedCta = true;
+              target.click();
+              ev('cta');
+              setTimeout(function () { clickedCta = false; }, 5000);
+            }
           }
         } catch (e) {}
         setTimeout(tick, 700);
@@ -284,7 +315,13 @@ private func fgameClaimTopScript() -> String {
 private func fgameClaimFrameScript() -> String {
     return """
     (function () {
+      // The injector re-runs this script every second (to survive iframe
+      // reloads); only the first run in a given document may start a ticker,
+      // otherwise dozens of copies would all click Place Order.
+      if (window.__fgameClaimFrame) return;
+      window.__fgameClaimFrame = true;
       var ACTIVE = true;
+      var clickedOrder = false;
       function ev(step) {
         try { window.location.href = 'fgame://claim-ev?step=' + encodeURIComponent(step); } catch (e) {}
       }
@@ -297,7 +334,7 @@ private func fgameClaimFrameScript() -> String {
         var nodes = document.querySelectorAll('button');
         for (var i = 0; i < nodes.length; i++) {
           var n = nodes[i], t = (n.innerText || n.textContent || '').trim().toLowerCase();
-          if (t.indexOf('loading') >= 0) continue;
+          if (!t || t.indexOf('loading') >= 0 || n.disabled) continue;
           for (var j = 0; j < texts.length; j++) {
             if (t.indexOf(texts[j]) >= 0 && visible(n)) { n.click(); return true; }
           }
@@ -308,20 +345,33 @@ private func fgameClaimFrameScript() -> String {
         if (!ACTIVE) return;
         try {
           var txt = (document.body && document.body.innerText || '').toLowerCase();
-          if (txt.indexOf('thanks for your order') >= 0) { ev('success'); ACTIVE = false; return; }
-          if (txt.indexOf('captcha') >= 0 || txt.indexOf('challenge') >= 0) { ev('captcha'); ACTIVE = false; return; }
-          if (txt.indexOf('account id is missing') >= 0 || txt.indexOf('发生意外错误') >= 0 ||
-              txt.indexOf('account id is not') >= 0) { ev('needlogin'); ACTIVE = false; return; }
-          if (txt.indexOf('unknown error') >= 0 || txt.indexOf('something went wrong') >= 0 ||
+          if (txt.indexOf('thanks for your order') >= 0 || txt.indexOf('thank you for your order') >= 0 ||
+              txt.indexOf('added to your library') >= 0 || txt.indexOf('added to library') >= 0 ||
+              txt.indexOf('感谢您的订单') >= 0 || txt.indexOf('感谢您的购买') >= 0 ||
+              txt.indexOf('已添加到库') >= 0 || txt.indexOf('已添加至库') >= 0) {
+            ev('success'); ACTIVE = false; return;
+          }
+          if (txt.indexOf('captcha') >= 0 || txt.indexOf('challenge') >= 0 || txt.indexOf('验证码') >= 0) {
+            ev('captcha'); ACTIVE = false; return;
+          }
+          if (txt.indexOf('account id is missing') >= 0 || txt.indexOf('account id is not') >= 0 ||
+              txt.indexOf('发生意外错误') >= 0 || txt.indexOf('an unexpected error') >= 0 ||
+              txt.indexOf('unknown error') >= 0 || txt.indexOf('something went wrong') >= 0 ||
               txt.indexOf('an error occurred') >= 0 || txt.indexOf('we couldn\'t') >= 0 ||
               txt.indexOf('未知错误') >= 0 || txt.indexOf('发生错误') >= 0 ||
               txt.indexOf('出现错误') >= 0 || txt.indexOf('出了点问题') >= 0) {
             ev('needlogin'); ACTIVE = false; return;
           }
-          var accepted = clickText(['i accept', 'accept']);
+          if (clickedOrder) { setTimeout(tick, 800); return; }
+          var accepted = clickText(['i accept', 'accept', '我接受', '同意并继续']);
           if (accepted) { ev('accepted'); return; }
-          var placed = clickText(['place order', 'complete order', 'buy now']);
-          if (placed) { ev('placed'); }
+          var placed = clickText(['place order', 'complete order', 'buy now', 'add to library',
+                                  '下订单', '提交订单', '确认订单', '添加到库', '添加至库']);
+          if (placed) {
+            clickedOrder = true;
+            ev('placed');
+            setTimeout(function () { clickedOrder = false; }, 5000);
+          }
         } catch (e) {}
         setTimeout(tick, 800);
       }
@@ -334,6 +384,10 @@ struct FGameClaimOffer {
     let namespace: String
     let offerId: String
     let title: String
+}
+
+private enum FGameClaimStep {
+    case success, owned, needlogin, captcha, error
 }
 
 final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
@@ -365,6 +419,20 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
     /// Guard against an endless login→purchase→needlogin loop on one offer.
     private var loginRetryIndex = -1
     private var loginRetryCount = 0
+    /// Native DOM poll (every 0.7s). Epic's checkout error dialog ("在尝试处理您的
+    /// 请求时发生错误…") is rendered by the SPA without any navigation, and the
+    /// store's CSP can swallow the injected script's fgame:// event — so native
+    /// reads the page text itself instead of relying only on decidePolicy.
+    private var pollTimer: Timer?
+    private var pollBusy = false
+    /// True once the CURRENT offer hit a terminal step (success/owned/error), so
+    /// the JS event and the native poll can never advance the queue twice.
+    private var offerResolved = false
+    /// Debounce so two signals for the same state (JS event + poll) act once.
+    private var lastStepAt = Date.distantPast
+    /// The offer that failed last — 「用浏览器」 opens this one even after the
+    /// queue index has already moved past it.
+    private var browserOffer: FGameClaimOffer?
 
     /// Official Epic sign-in landing page. No redirectUrl: after login Epic
     /// returns to its own site/home, which native detects to auto-resume.
@@ -404,11 +472,13 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
         title.text = "一键领取 Epic 游戏"
         title.textColor = .white
         title.font = .boldSystemFont(ofSize: 15)
+        title.lineBreakMode = .byTruncatingTail
         let progress = UILabel()
         progress.translatesAutoresizingMaskIntoConstraints = false
         progress.text = "准备中…"
         progress.textColor = UIColor(white: 0.75, alpha: 1)
         progress.font = .systemFont(ofSize: 12)
+        progress.lineBreakMode = .byTruncatingTail
         progress.tag = 9101
         // Shown only while waiting for the user to sign in to Epic in this
         // WebView. Tapping it re-loads the current offer now that cookies are
@@ -421,6 +491,17 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
         resume.addTarget(self, action: #selector(resumeAfterLoginTapped), for: .touchUpInside)
         resume.tag = 9102
         resume.isHidden = true
+        // Manual fallback: Epic's own checkout sometimes rejects the embedded
+        // session ("在尝试处理您的请求时发生错误"). Safari has the user's real
+        // Epic login, so let them finish the 0-cost order there.
+        let openInBrowser = UIButton(type: .system)
+        openInBrowser.translatesAutoresizingMaskIntoConstraints = false
+        openInBrowser.setTitle("用浏览器", for: .normal)
+        openInBrowser.setTitleColor(UIColor(red: 0.45, green: 0.85, blue: 1, alpha: 1), for: .normal)
+        openInBrowser.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+        openInBrowser.addTarget(self, action: #selector(openInBrowserTapped), for: .touchUpInside)
+        openInBrowser.tag = 9103
+        openInBrowser.isHidden = true
         let close = UIButton(type: .system)
         close.translatesAutoresizingMaskIntoConstraints = false
         close.setTitle("结束", for: .normal)
@@ -428,11 +509,16 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
         close.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
         close.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
 
+        let actions = UIStackView(arrangedSubviews: [resume, openInBrowser, close])
+        actions.translatesAutoresizingMaskIntoConstraints = false
+        actions.axis = .horizontal
+        actions.alignment = .center
+        actions.spacing = 14
+
         view.addSubview(bar)
         bar.addSubview(title)
         bar.addSubview(progress)
-        bar.addSubview(resume)
-        bar.addSubview(close)
+        bar.addSubview(actions)
         view.addSubview(webView)
 
         NSLayoutConstraint.activate([
@@ -442,12 +528,12 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
             bar.heightAnchor.constraint(equalToConstant: 52),
             title.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             title.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 18),
+            title.trailingAnchor.constraint(lessThanOrEqualTo: actions.leadingAnchor, constant: -10),
             progress.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 2),
             progress.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 18),
-            resume.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            resume.trailingAnchor.constraint(equalTo: close.leadingAnchor, constant: -14),
-            close.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            close.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -18),
+            progress.trailingAnchor.constraint(lessThanOrEqualTo: actions.leadingAnchor, constant: -10),
+            actions.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            actions.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -16),
             webView.topAnchor.constraint(equalTo: bar.bottomAnchor),
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -458,7 +544,19 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
             guard let self = self, let frame = self.checkoutFrame else { return }
             self.webView.evaluateJavaScript(fgameClaimFrameScript(), in: frame, in: .page, completionHandler: nil)
         }
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 0.7, repeats: true) { [weak self] _ in
+            self?.pollPage()
+        }
         loadCurrentOffer()
+    }
+
+    @objc private func openInBrowserTapped() {
+        guard let offer = browserOffer ?? (index < offers.count ? offers[index] : nil) else { return }
+        let encoded = "1-\(offer.namespace)-\(offer.offerId)"
+            .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "1-\(offer.namespace)-\(offer.offerId)"
+        if let url = URL(string: "https://store.epicgames.com/purchase?offers=\(encoded)") {
+            UIApplication.shared.open(url)
+        }
     }
 
     private func setProgress(_ text: String) {
@@ -483,7 +581,7 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
         loginGateOpenedAt = Date()
         cancelWatchdog()
         checkoutFrame = nil
-        setProgress("未登录 Epic：请在页面内登录，登录后自动继续")
+        setProgress("需要登录 / 重新验证 Epic：请在页面内登录，之后自动继续")
         if let btn = view.viewWithTag(9102) as? UIButton { btn.isHidden = false }
         webView.load(URLRequest(url: URL(string: epicSignInURL)!))
     }
@@ -494,6 +592,8 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
         guard awaitingLogin else { return }
         awaitingLogin = false
         loginGateOpenedAt = nil
+        pollBusy = false
+        lastStepAt = Date.distantPast
         if let btn = view.viewWithTag(9102) as? UIButton { btn.isHidden = true }
         setProgress("已登录，继续领取…")
         loadCurrentOffer()
@@ -525,19 +625,17 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
 
     private func loadCurrentOffer() {
         cancelWatchdog()
+        offerResolved = false
+        lastStepAt = Date.distantPast
         guard index < offers.count else { finish(); return }
         let offer = offers[index]
+        browserOffer = offer
         let gen = offerGeneration
         setProgress("领取 \(index + 1)/\(offers.count)：\(offer.title)")
         // 25s per offer: enough for a slow 0-order, short enough to unstick.
         offerWatchdog = Timer.scheduledTimer(withTimeInterval: 25, repeats: false) { [weak self] _ in
             guard let self = self, self.offerGeneration == gen, !self.finished else { return }
-            if self.index < self.offers.count {
-                self.failed.append(self.offers[self.index].title)
-                self.index += 1
-            }
-            self.setProgress("超时，请手动领取")
-            self.loadCurrentOffer()
+            self.markFailed("超时，请手动领取")
         }
         let encoded = "1-\(offer.namespace)-\(offer.offerId)"
             .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "1-\(offer.namespace)-\(offer.offerId)"
@@ -556,6 +654,8 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
         cancelWatchdog()
         frameInjectTimer?.invalidate()
         frameInjectTimer = nil
+        pollTimer?.invalidate()
+        pollTimer = nil
         NotificationCenter.default.post(
             name: .fgameClaimResult, object: nil,
             userInfo: ["ok": !failed.isEmpty || !claimed.isEmpty || !owned.isEmpty,
@@ -565,47 +665,158 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
         dismiss(animated: true)
     }
 
+    /// Single entry point for every terminal step, shared by the page script's
+    /// `fgame://claim-ev` event and the native DOM poll. `offerResolved` keeps
+    /// the two paths from advancing the same offer twice; the short debounce
+    /// keeps back-to-back duplicate events harmless.
+    private func handleStep(_ step: FGameClaimStep) {
+        guard !finished, !awaitingLogin, index < offers.count else { return }
+        if Date().timeIntervalSince(lastStepAt) < 0.5 { return }
+        lastStepAt = Date()
+        switch step {
+        case .success:
+            guard !offerResolved else { return }
+            offerResolved = true
+            claimed.append(offers[index].title)
+            index += 1
+            checkoutFrame = nil
+            cancelWatchdog()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.loadCurrentOffer() }
+        case .owned:
+            // Already in the user's Epic library — record it as owned so the
+            // front end still marks the deal 已领取.
+            guard !offerResolved else { return }
+            offerResolved = true
+            owned.append(offers[index].title)
+            index += 1
+            checkoutFrame = nil
+            cancelWatchdog()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.loadCurrentOffer() }
+        case .needlogin:
+            if loginRetryCount < 2 {
+                // Epic's checkout could not resolve / verify the account. Do
+                // NOT count as failure or advance — open the official sign-in
+                // page in this WebView, then retry the same offer.
+                enterLoginGate()
+            } else {
+                markFailed("登录后仍无法领取，请手动领取")
+            }
+        case .captcha:
+            markFailed("需要验证码，请手动领取")
+        case .error:
+            markFailed("Epic 返回错误，请手动领取")
+        }
+    }
+
+    private func markFailed(_ message: String) {
+        guard !finished, index < offers.count else { return }
+        browserOffer = offers[index]
+        if !offerResolved {
+            failed.append(offers[index].title)
+            offerResolved = true
+        }
+        index += 1
+        checkoutFrame = nil
+        cancelWatchdog()
+        setProgress(message)
+        // Reveal the Safari fallback so the user can finish this 0-cost order
+        // with the real browser session instead of being stuck in the shell.
+        if let btn = view.viewWithTag(9103) as? UIButton { btn.isHidden = false }
+        lastStepAt = Date()
+        if index >= offers.count {
+            // Queue ended on a failure: hold this screen for a few seconds so
+            // 「用浏览器」 is actually tappable, then close with the result.
+            setProgress(message + " · 可点「用浏览器」在 Safari 领取")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in self?.finish() }
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.loadCurrentOffer() }
+    }
+
+    // MARK: - Native DOM poll
+
+    private static let claimPollJS = """
+    (function(){
+      try {
+        var t = (document.body && document.body.innerText || '').replace(/\\s+/g, ' ').toLowerCase();
+        if (t.length > 6000) { t = t.slice(0, 3000) + ' ' + t.slice(-3000); }
+        return JSON.stringify({ href: String(window.location.href || ''), text: t });
+      } catch (e) { return '{}'; }
+    })();
+    """
+
+    private func pollPage() {
+        guard !finished, !awaitingLogin, !pollBusy, index < offers.count else { return }
+        pollBusy = true
+        webView.evaluateJavaScript(FGameClaimViewController.claimPollJS) { [weak self] value, _ in
+            guard let self = self else { return }
+            self.pollBusy = false
+            self.consumePoll(value)
+        }
+        if let frame = checkoutFrame {
+            webView.evaluateJavaScript(FGameClaimViewController.claimPollJS, in: frame, in: .page) { [weak self] value, _ in
+                self?.consumePoll(value)
+            }
+        }
+    }
+
+    private func consumePoll(_ value: Any?) {
+        guard !finished, !awaitingLogin, index < offers.count,
+              let s = value as? String, let d = s.data(using: .utf8),
+              let obj = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return }
+        let href = obj["href"] as? String ?? ""
+        let text = obj["text"] as? String ?? ""
+        classify(text, href: href)
+    }
+
+    /// Classify the visible text. Works on pages whose CSP blocks the
+    /// custom-scheme event, and on SPA error dialogs that appear without any
+    /// navigation (e.g. Epic's "在尝试处理您的请求时发生错误。请检查您的网络连接…").
+    private func classify(_ text: String, href: String) {
+        let lower = text.lowercased()
+        let path = URL(string: href)?.path.lowercased() ?? ""
+        // Sign-in pages are driven by the human — never auto-act there.
+        if path.hasPrefix("/id/") || path.contains("login") { return }
+
+        if lower.contains("thanks for your order") || lower.contains("thank you for your order") ||
+            lower.contains("added to your library") || lower.contains("added to library") ||
+            lower.contains("感谢您的订单") || lower.contains("感谢您的购买") || lower.contains("感谢您购买") ||
+            lower.contains("已添加到库") || lower.contains("已添加至库") {
+            handleStep(.success)
+            return
+        }
+        if lower.contains("already own") || lower.contains("in your library") || lower.contains("in library") ||
+            lower.contains("已在您的库中") || lower.contains("已在库中") || lower.contains("您已拥有") {
+            handleStep(.owned)
+            return
+        }
+        if lower.contains("captcha") || lower.contains("验证码") || lower.contains("不是机器人") {
+            handleStep(.captcha)
+            return
+        }
+        let failure = lower.contains("account id is missing") || lower.contains("account id is not") ||
+            lower.contains("an unexpected error") || lower.contains("发生意外错误") ||
+            lower.contains("处理您的请求时发生错误") || lower.contains("发生错误") ||
+            lower.contains("出现错误") || lower.contains("未知错误") || lower.contains("出了点问题") ||
+            lower.contains("unknown error") || lower.contains("something went wrong") ||
+            lower.contains("an error occurred") || lower.contains("we couldn't")
+        if failure {
+            handleStep(.needlogin)
+        }
+    }
+
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if let url = navigationAction.request.url, url.scheme == "fgame", url.host == "claim-ev" {
             let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
             let step = items.first(where: { $0.name == "step" })?.value ?? ""
-            if step == "success" {
-                if index < offers.count { claimed.append(offers[index].title) }
-                index += 1
-                checkoutFrame = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.loadCurrentOffer() }
-            } else if step == "owned" {
-                // Already in the user's Epic library — record it as owned so
-                // the front end still marks the deal 已领取. Skipping without
-                // recording is exactly why owned games never showed the badge.
-                if index < offers.count { owned.append(offers[index].title) }
-                index += 1
-                checkoutFrame = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.loadCurrentOffer() }
-            } else if step == "needlogin" && loginRetryCount < 2 {
-                // Epic's checkout could not resolve an account ("Account id is
-                // missing"). Do NOT count this as a failure and do NOT advance
-                // the index — open the official sign-in page in this WebView
-                // (shared cookies) and retry the same offer after login.
-                enterLoginGate()
-            } else if step == "needlogin" {
-                // Already retried login twice for this offer and still failing
-                // — stop looping, treat as a normal failure so the queue moves.
-                if index < offers.count { failed.append(offers[index].title) }
-                index += 1
-                checkoutFrame = nil
-                setProgress("登录后仍无法领取，请手动领取")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.loadCurrentOffer() }
-            } else if step == "error" || step == "captcha" {
-                // Epic returned its own error / captcha screen. Count it as
-                // failed so the front end can tell the user to claim manually,
-                // and move on instead of spinning on a dead page forever.
-                if index < offers.count { failed.append(offers[index].title) }
-                index += 1
-                checkoutFrame = nil
-                setProgress(step == "captcha" ? "需要验证码，请手动领取" : "Epic 返回错误，请手动领取")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.loadCurrentOffer() }
+            switch step {
+            case "success": handleStep(.success)
+            case "owned": handleStep(.owned)
+            case "needlogin": handleStep(.needlogin)
+            case "captcha": handleStep(.captcha)
+            case "error": handleStep(.error)
+            default: break
             }
             decisionHandler(.cancel)
             return
@@ -632,68 +843,21 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
         decisionHandler(.allow)
     }
 
-    /// Native-side fallback for the "Account id is missing" login gate.
-    ///
-    /// The injected page script reports `needlogin` by navigating to the
-    /// `fgame://claim-ev` custom scheme. Epic serves these errors as a plain
-    /// server-side page (HTTP 400) whose strict Content-Security-Policy can
-    /// swallow that custom-scheme navigation — so decidePolicy never sees it
-    /// and the user is left staring at the raw error screen (progress stuck at
-    /// "领取 1/1"). Here, once the page finishes loading, we read its body
-    /// text ourselves and drive the same login gate natively. This does not
-    /// rely on any page-side JS bridge and covers the 400 error page exactly.
+    /// Read the page as soon as it lands (same classifier as the poll), and
+    /// resume right after login even when the guided login page redirects so
+    /// fast that the 3s guard in decidePolicy never saw a post-login URL.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        // Do not fight an in-flight login flow or a finished queue.
-        guard !awaitingLogin, !finished, index < offers.count else { return }
-        webView.evaluateJavaScript(
-            "(document.body && document.body.innerText || '').toLowerCase()"
-        ) { [weak self] value, _ in
-            guard let self = self, !self.awaitingLogin, !self.finished,
-                  self.index < self.offers.count else { return }
-            let txt = (value as? String) ?? ""
-            // Epic's signed-out / stale-session checkout errors. Mirrors the
-            // page-script keyword set so native and JS agree on what counts
-            // as "needs the user to sign in".
-            let needLogin =
-                txt.contains("account id is missing") ||
-                txt.contains("account id is not") ||
-                txt.contains("发生意外错误")
-            if needLogin {
-                // Same retry cap as the JS needlogin branch: guide the user
-                // through sign-in at most twice for a given offer, then fall
-                // back to manual claim so a stale session cannot loop forever.
-                if self.loginRetryCount < 2 {
-                    self.enterLoginGate()
-                } else {
-                    self.failed.append(self.offers[self.index].title)
-                    self.index += 1
-                    self.checkoutFrame = nil
-                    self.cancelWatchdog()
-                    self.setProgress("登录后仍无法领取，请手动领取")
-                    self.loadCurrentOffer()
+        guard !finished else { return }
+        if awaitingLogin {
+            if let url = webView.url, isPostLoginPage(url) {
+                loginGateOpenedAt = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                    self?.resumeAfterLogin()
                 }
-                return
             }
-            // Other Epic checkout failures that the page script maps to
-            // `error` — surface them as a manual-claim fallback rather than
-            // leaving the user on a dead page until the watchdog times out.
-            let otherError =
-                txt.contains("unknown error") ||
-                txt.contains("something went wrong") ||
-                txt.contains("an error occurred") ||
-                txt.contains("we couldn't") ||
-                txt.contains("未知错误") ||
-                txt.contains("出现错误") ||
-                txt.contains("出了点问题")
-            if otherError {
-                self.failed.append(self.offers[self.index].title)
-                self.index += 1
-                self.checkoutFrame = nil
-                self.cancelWatchdog()
-                self.setProgress("Epic 返回错误，请手动领取")
-                self.loadCurrentOffer()
-            }
+            return
         }
+        pollPage()
     }
 }
 
