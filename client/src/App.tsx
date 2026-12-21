@@ -3894,6 +3894,13 @@ const PC_SORT_OPTIONS = [
 ] as const;
 type PcSortKey = (typeof PC_SORT_OPTIONS)[number]["key"];
 
+const PC_CHARGE_OPTIONS = [
+  { key: "all", label: "全部" },
+  { key: "free", label: "免费" },
+  { key: "paid", label: "收费" },
+] as const;
+type PcChargeKey = (typeof PC_CHARGE_OPTIONS)[number]["key"];
+
 function steamReviewTone(pct: number | null): string {
   if (pct == null) return "text-[var(--dim2)]";
   if (pct >= 90) return "text-[var(--accent)]";
@@ -4013,10 +4020,11 @@ function PcPortBoard({
       : "us",
   );
   const [sort, setSort] = useState<PcSortKey>("default");
+  const [charge, setCharge] = useState<PcChargeKey>("all");
   const [platform, setPlatform] = useState("全部");
   const [genre, setGenre] = useState("全部");
   const [showCount, setShowCount] = useState(40);
-  useEffect(() => { setShowCount(40); }, [platform, genre, search, sort]);
+  useEffect(() => { setShowCount(40); }, [platform, genre, charge, search, sort]);
   const regionLabel = RANK_REGIONS.find((r) => r.cc === cc)?.label ?? cc.toUpperCase();
   const query = useQuery({
     queryKey: ["pcPortGames", cc],
@@ -4038,6 +4046,9 @@ function PcPortBoard({
     const list = games.filter((g) => {
       if (platform !== "全部" && !g.platforms.includes(platform)) return false;
       if (genre !== "全部" && g.genre !== genre) return false;
+      // 免费/收费按「当前所选区服」的实时 App Store 价格判定；未上架/价格未知的游戏两类都不收，仅在「全部」里可见。
+      if (charge === "free" && !(g.available && g.price === 0)) return false;
+      if (charge === "paid" && !(g.available && g.price != null && g.price > 0)) return false;
       if (term && !`${g.name} ${g.nameUs} ${g.steamName} ${g.developer ?? ""} ${g.publisher ?? ""}`.toLowerCase().includes(term)) return false;
       return true;
     });
@@ -4056,7 +4067,7 @@ function PcPortBoard({
       arr.sort((a, b) => (b.appRating ?? -1) - (a.appRating ?? -1) || (b.appRatingCount ?? 0) - (a.appRatingCount ?? 0));
     }
     return arr;
-  }, [games, platform, genre, term, sort]);
+  }, [games, platform, genre, charge, term, sort]);
 
   return (
     <div className="mt-4 pb-2" data-board="pcport">
@@ -4068,6 +4079,11 @@ function PcPortBoard({
       <FilterRow label="排序">
         {PC_SORT_OPTIONS.map((o) => (
           <FilterChip key={o.key} active={sort === o.key} onClick={() => setSort(o.key)}>{o.label}</FilterChip>
+        ))}
+      </FilterRow>
+      <FilterRow label="费用" wrap>
+        {PC_CHARGE_OPTIONS.map((o) => (
+          <FilterChip key={o.key} active={charge === o.key} onClick={() => setCharge(o.key)}>{o.label}</FilterChip>
         ))}
       </FilterRow>
       <FilterRow label="平台">
@@ -4092,7 +4108,7 @@ function PcPortBoard({
       ) : (
         <div className="mt-3 flex flex-col gap-[9px]">
           {shown.length === 0 ? (
-            <EmptyNote title="没有匹配的游戏" sub="换个平台、类型或搜索词试试。" />
+            <EmptyNote title="没有匹配的游戏" sub="换个平台、类型、费用或搜索词试试。" />
           ) : (
             <>
               {shown.slice(0, showCount).map((g, i) => (
