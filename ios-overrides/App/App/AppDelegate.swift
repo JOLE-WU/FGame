@@ -754,8 +754,11 @@ final class FGameClaimViewController: UIViewController, WKNavigationDelegate {
             self.consumePoll(value)
         }
         if let frame = checkoutFrame {
-            webView.evaluateJavaScript(FGameClaimViewController.claimPollJS, in: frame, in: .page) { [weak self] value, _ in
-                self?.consumePoll(value)
+            webView.evaluateJavaScript(FGameClaimViewController.claimPollJS, in: frame, in: .page) { [weak self] result in
+                guard let self = self else { return }
+                if case .success(let value) = result {
+                    self.consumePoll(value)
+                }
             }
         }
     }
