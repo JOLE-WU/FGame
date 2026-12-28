@@ -1,0 +1,3113 @@
+{
+ "generatedAt": "2026-12-28T00:28:04.644Z",
+ "source": "Steam IStoreBrowseService (schinese) + 通行中文译名表",
+ "byAppid": {
+  "8870": [
+   "生化奇兵：无限"
+  ],
+  "25900": [
+   "国王的恩赐：传奇"
+  ],
+  "40700": [
+   "机械迷城 (Machinarium)"
+  ],
+  "207690": [
+   "植物精灵 (Botanicula)"
+  ],
+  "214950": [
+   "全面战争：罗马2 - 帝皇版"
+  ],
+  "230410": [
+   "Warframe 星际战甲"
+  ],
+  "257510": [
+   "塔罗斯的法则"
+  ],
+  "262060": [
+   "暗黑地牢 Darkest Dungeon"
+  ],
+  "271590": [
+   "Grand Theft Auto V 传承版"
+  ],
+  "274500": [
+   "叛击士 装甲强化版"
+  ],
+  "274520": [
+   "阴暗森林 Darkwood"
+  ],
+  "275390": [
+   "墨西哥英雄大混战:超级漩涡冠军版 Guacamelee! Super Turbo Championship Edition"
+  ],
+  "275850": [
+   "No Man's Sky 无人深空"
+  ],
+  "287390": [
+   "地铁：最后的曙光 重制版"
+  ],
+  "289130": [
+   "无尽帝国"
+  ],
+  "292030": [
+   "巫师3：狂猎 — 重制版"
+  ],
+  "306130": [
+   "上古卷轴OL"
+  ],
+  "317820": [
+   "地下城探险公会终极版 Guild of Dungeoneering Ultimate Edition"
+  ],
+  "324800": [
+   "影子武士2"
+  ],
+  "325610": [
+   "全面战争：阿提拉"
+  ],
+  "346010": [
+   "围攻"
+  ],
+  "346560": [
+   "王国英雄II"
+  ],
+  "360430": [
+   "四海兄弟 III：最终版"
+  ],
+  "364360": [
+   "全面战争：战锤"
+  ],
+  "368260": [
+   "漫威暗夜之子"
+  ],
+  "368500": [
+   "刺客信条：枭雄"
+  ],
+  "373420": [
+   "神界：原罪增强版"
+  ],
+  "381210": [
+   "黎明杀机"
+  ],
+  "391730": [
+   "崩溃大陆"
+  ],
+  "397540": [
+   "无主之地3"
+  ],
+  "409710": [
+   "生化奇兵 重制版"
+  ],
+  "409720": [
+   "生化奇兵2 重制版"
+  ],
+  "421120": [
+   "银河历险记3 (Samorost 3)"
+  ],
+  "427030": [
+   "轩辕剑外传 穹之扉"
+  ],
+  "431240": [
+   "友尽高尔夫"
+  ],
+  "431960": [
+   "Wallpaper Engine：壁纸引擎"
+  ],
+  "435150": [
+   "神界：原罪2 - 终极版"
+  ],
+  "469600": [
+   "军团战争2 / Legion TD 2"
+  ],
+  "493340": [
+   "过山车之星"
+  ],
+  "518790": [
+   "猎人：荒野的召唤"
+  ],
+  "527230": [
+   "为了吾王 / For The King"
+  ],
+  "534550": [
+   "墨西哥英雄大混战2 Guacamelee! 2"
+  ],
+  "535930": [
+   "双点医院"
+  ],
+  "544810": [
+   "KARDS - 二战卡牌游戏"
+  ],
+  "570770": [
+   "古剑奇谭二(GuJian2)"
+  ],
+  "570780": [
+   "古剑奇谭(GuJian)"
+  ],
+  "572890": [
+   "野餐大冒险"
+  ],
+  "577230": [
+   "三国志汉末霸业"
+  ],
+  "593280": [
+   "猫咪斗恶龙 Cat Quest"
+  ],
+  "617480": [
+   "时光之塔"
+  ],
+  "621060": [
+   "装机模拟器 (PC Building Simulator)"
+  ],
+  "648350": [
+   "侏罗纪世界：进化"
+  ],
+  "657000": [
+   "杀戮之源 / Rising Hell"
+  ],
+  "669330": [
+   "钢铁指挥官"
+  ],
+  "681820": [
+   "仙剑奇侠传四"
+  ],
+  "681830": [
+   "仙剑奇侠传五"
+  ],
+  "681840": [
+   "仙剑奇侠传五前传"
+  ],
+  "686810": [
+   "人间地狱"
+  ],
+  "695630": [
+   "新仙剑奇侠传 单机版"
+  ],
+  "696360": [
+   "仙剑奇侠传六"
+  ],
+  "705120": [
+   "Death Coming/死神来了"
+  ],
+  "711660": [
+   "毛线先生 (CHUCHEL)"
+  ],
+  "718670": [
+   "密教模拟器 (Cultist Simulator)"
+  ],
+  "724970": [
+   "神舞幻想 Faith of Danschant"
+  ],
+  "736190": [
+   "中国式家长"
+  ],
+  "738520": [
+   "呼吸边缘"
+  ],
+  "761890": [
+   "阿尔比恩 ONLINE"
+  ],
+  "779340": [
+   "全面战争：三国"
+  ],
+  "788100": [
+   "霓虹深渊"
+  ],
+  "801480": [
+   "Agent A - 伪装游戏"
+  ],
+  "821250": [
+   "Flotsam 浮游世界"
+  ],
+  "828740": [
+   "迷雾侦探"
+  ],
+  "858710": [
+   "重力回路"
+  ],
+  "867210": [
+   "征服之歌"
+  ],
+  "874390": [
+   "波利托邦 The Battle of Polytopia"
+  ],
+  "877810": [
+   "镇痛2：归于尘土"
+  ],
+  "887450": [
+   "密林传奇"
+  ],
+  "894020": [
+   "死亡之门"
+  ],
+  "909470": [
+   "Touch Type Tale ( 指尖传说 )"
+  ],
+  "915810": [
+   "午夜猎魂"
+  ],
+  "917720": [
+   "骇游侠探 - 决定版"
+  ],
+  "928960": [
+   "众神陨落"
+  ],
+  "940680": [
+   "驭字修士：雷伊·比庇亚行传"
+  ],
+  "940710": [
+   "柯尔特峡谷"
+  ],
+  "961200": [
+   "先驱"
+  ],
+  "970830": [
+   "纳赫鲁博王国地下城：混沌护符"
+  ],
+  "973580": [
+   "狙击手：幽灵战士契约"
+  ],
+  "976590": [
+   "巴士模拟器 21"
+  ],
+  "978520": [
+   "魔王大人，击退勇者吧"
+  ],
+  "979070": [
+   "模拟老大爷"
+  ],
+  "985890": [
+   "怒之铁拳4"
+  ],
+  "990080": [
+   "霍格沃茨之遗"
+  ],
+  "994280": [
+   "古剑奇谭三(Gujian3)"
+  ],
+  "997070": [
+   "Marvel’s Avengers |漫威复仇者终极版"
+  ],
+  "998740": [
+   "苦痛之环 Ring of Pain"
+  ],
+  "1003890": [
+   "黑猫侦探：深入本质"
+  ],
+  "1013320": [
+   "火之石 – 放置点击英雄RPG"
+  ],
+  "1025960": [
+   "深埋之星"
+  ],
+  "1030830": [
+   "四海兄弟II 最终版"
+  ],
+  "1030840": [
+   "四海兄弟: 最终版​"
+  ],
+  "1037020": [
+   "灾厄逆刃"
+  ],
+  "1042380": [
+   "酿造物语 (Hundred Days - Winemaking Simulator)"
+  ],
+  "1042490": [
+   "海之呼唤"
+  ],
+  "1046790": [
+   "无穷时线"
+  ],
+  "1049280": [
+   "朝圣者 (Pilgrims)"
+  ],
+  "1057800": [
+   "软盘骑士"
+  ],
+  "1079830": [
+   "水晶传说 Cris Tales"
+  ],
+  "1080020": [
+   "电工模拟器"
+  ],
+  "1084600": [
+   "沙石镇时光"
+  ],
+  "1085660": [
+   "命运2"
+  ],
+  "1097350": [
+   "诡野西部: 决定版"
+  ],
+  "1099410": [
+   "全面战争传奇：特洛伊"
+  ],
+  "1105670": [
+   "最后的咒语"
+  ],
+  "1115690": [
+   "遵命, 陛下"
+  ],
+  "1120810": [
+   "斩妖行"
+  ],
+  "1124300": [
+   "人类"
+  ],
+  "1135260": [
+   "空战猎鹰"
+  ],
+  "1138660": [
+   "黑书"
+  ],
+  "1139280": [
+   "大骗局"
+  ],
+  "1139900": [
+   "Ghostrunner - 幽灵行者"
+  ],
+  "1142710": [
+   "全面战争：战锤3"
+  ],
+  "1147560": [
+   "小骨：英雄杀手(Skul: The Hero Slayer)"
+  ],
+  "1149620": [
+   "加油站大亨"
+  ],
+  "1155330": [
+   "枪手真人秀"
+  ],
+  "1159090": [
+   "佐瑞亚：碎裂纪元"
+  ],
+  "1160220": [
+   "天堂岛杀手"
+  ],
+  "1161580": [
+   "迷走深空：碎舰师"
+  ],
+  "1164250": [
+   "胶佬模拟器"
+  ],
+  "1170080": [
+   "预言奇谈"
+  ],
+  "1222370": [
+   "涅克罗蒙达：赏金猎人"
+  ],
+  "1222690": [
+   "龙腾世纪审判"
+  ],
+  "1222730": [
+   "星球大战：战机中队"
+  ],
+  "1237950": [
+   "STAR WARS 前线 II"
+  ],
+  "1238000": [
+   "Mass Effect：Andromeda豪华版内容"
+  ],
+  "1238810": [
+   "战地风云 5"
+  ],
+  "1240210": [
+   "根本没有游戏"
+  ],
+  "1244460": [
+   "侏罗纪世界：进化 2"
+  ],
+  "1245430": [
+   "金色的光芒"
+  ],
+  "1258080": [
+   "传奇商店"
+  ],
+  "1267910": [
+   "Melvor Idle 梅尔沃放置"
+  ],
+  "1280930": [
+   "星界战士"
+  ],
+  "1282730": [
+   "循环勇士"
+  ],
+  "1283400": [
+   "Steelrising 钢之崛起"
+  ],
+  "1286680": [
+   "小缇娜的奇幻之地"
+  ],
+  "1288610": [
+   "暴走枪姬 Wildcat Gun Machine"
+  ],
+  "1291010": [
+   "小兵大战 - Warpips"
+  ],
+  "1318690": [
+   "异形工厂（Shapez）"
+  ],
+  "1321440": [
+   "Cassette Beasts 磁带妖怪"
+  ],
+  "1328670": [
+   "质量效应传奇版"
+  ],
+  "1330470": [
+   "暗影火炬城"
+  ],
+  "1337760": [
+   "杏林物语"
+  ],
+  "1338770": [
+   "狙击手：幽灵战士契约 2"
+  ],
+  "1345890": [
+   "火星孤征"
+  ],
+  "1348690": [
+   "精灵与橡木之歌 Oaken"
+  ],
+  "1361510": [
+   "忍者龟：施莱德的复仇"
+  ],
+  "1363350": [
+   "植兽物语"
+  ],
+  "1370050": [
+   "黄泉之路"
+  ],
+  "1370140": [
+   "袋鼠闯天关"
+  ],
+  "1385100": [
+   "孤山难越 Insurmountable"
+  ],
+  "1408610": [
+   "荒野的召唤：垂钓者"
+  ],
+  "1419290": [
+   "边界之外"
+  ],
+  "1432910": [
+   "宇宙汉堡王 Godlike Burger"
+  ],
+  "1434540": [
+   "星咏之诗"
+  ],
+  "1436920": [
+   "艾玛和泰迪熊：影子历险记"
+  ],
+  "1454970": [
+   "新无主之地传说"
+  ],
+  "1480560": [
+   "割草模拟器 / Lawn Mowing Simulator"
+  ],
+  "1488200": [
+   "战争交响曲：尼菲林传奇"
+  ],
+  "1515000": [
+   "萌兽镇：建城卡斗"
+  ],
+  "1515640": [
+   "酷玩乱斗"
+  ],
+  "1517180": [
+   "心灵警探"
+  ],
+  "1517290": [
+   "战地风云 2042"
+  ],
+  "1518220": [
+   "Spells & Secrets - 咒语与秘密"
+  ],
+  "1525660": [
+   "闪耀火焰"
+  ],
+  "1536070": [
+   "仙剑奇侠传三"
+  ],
+  "1536080": [
+   "仙剑奇侠传三外传·问情篇"
+  ],
+  "1538460": [
+   "仙剑奇侠传二"
+  ],
+  "1543240": [
+   "巨兽浩劫"
+  ],
+  "1544020": [
+   "木卫四协议"
+  ],
+  "1546400": [
+   "巨击大乱斗"
+  ],
+  "1546570": [
+   "仙剑奇侠传"
+  ],
+  "1556790": [
+   "伊松佐河"
+  ],
+  "1562430": [
+   "渔帆暗涌"
+  ],
+  "1578650": [
+   "深空梦里人"
+  ],
+  "1583230": [
+   "高能人生"
+  ],
+  "1590160": [
+   "自由"
+  ],
+  "1597310": [
+   "飞空艇时代：贸易帝国"
+  ],
+  "1599600": [
+   "速速上菜！"
+  ],
+  "1602540": [
+   "旅人苏菲亚"
+  ],
+  "1608450": [
+   "地狱仆从"
+  ],
+  "1608640": [
+   "孤狼 OTXO"
+  ],
+  "1611910": [
+   "Warhammer 40,000：混沌之门 - 恶魔猎人"
+  ],
+  "1614440": [
+   "波与月夜之青莲"
+  ],
+  "1620720": [
+   "森林四重奏 / The Forest Quartet"
+  ],
+  "1623730": [
+   "Palworld / 幻兽帕鲁"
+  ],
+  "1634150": [
+   "倾听画语: 最美好的景色"
+  ],
+  "1654660": [
+   "击剑预备！"
+  ],
+  "1656780": [
+   "英雄之时"
+  ],
+  "1671480": [
+   "一触即发"
+  ],
+  "1710170": [
+   "黑暗之刃"
+  ],
+  "1768280": [
+   "法老王：青铜帝国 Ozymandias"
+  ],
+  "1771980": [
+   "接线疑云 The Operator"
+  ],
+  "1794680": [
+   "Vampire Survivors - 吸血鬼幸存者"
+  ],
+  "1811040": [
+   "极圈以南"
+  ],
+  "1815780": [
+   "狂野飙车：竞速传奇"
+  ],
+  "1817800": [
+   "火花奇遇记：自动化冒险"
+  ],
+  "1831830": [
+   "棋境漫游"
+  ],
+  "1846380": [
+   "极品飞车：不羁"
+  ],
+  "1880610": [
+   "绝递必达"
+  ],
+  "1920480": [
+   "热血硬派国夫君外传 热血少女2"
+  ],
+  "1924490": [
+   "巨兽战争：狂暴版"
+  ],
+  "1928980": [
+   "夜莺传说"
+  ],
+  "1929870": [
+   "游牧生存"
+  ],
+  "1931730": [
+   "索利斯堡"
+  ],
+  "1931770": [
+   "巴别塔圣歌"
+  ],
+  "1933370": [
+   "深渊之印"
+  ],
+  "1933840": [
+   "月球之谜 - Moon Mystery"
+  ],
+  "1942280": [
+   "土豆兄弟(Brotato)"
+  ],
+  "1966900": [
+   "黎明前20分钟"
+  ],
+  "1970580": [
+   "背包英雄 Backpack Hero"
+  ],
+  "1978150": [
+   "Kamaeru: 世蛙桃源"
+  ],
+  "1985960": [
+   "奥咕和秘密森林"
+  ],
+  "2014550": [
+   "星穹遗迹"
+  ],
+  "2020710": [
+   "海港物语 Havendock"
+  ],
+  "2056210": [
+   "孤星猎人"
+  ],
+  "2061230": [
+   "Chasm: The Rift | 深渊：地狱裂谷"
+  ],
+  "2084000": [
+   "将军 对决"
+  ],
+  "2096510": [
+   "衔尾蛇国王"
+  ],
+  "2144740": [
+   "幽灵行者 2（Ghostrunner 2）"
+  ],
+  "2153350": [
+   "兄弟：双子传说 重制版（Brothers: A Tale of Two Sons Remake）"
+  ],
+  "2161620": [
+   "时之刃"
+  ],
+  "2195410": [
+   "寂静之歌"
+  ],
+  "2290000": [
+   "愿景之城 TerraScape"
+  ],
+  "2381740": [
+   "六方守护者"
+  ],
+  "2397500": [
+   "蓝精灵2：绿石之囚 (The Smurfs 2 - The Prisoner of the Green Stone)"
+  ],
+  "2407830": [
+   "变废为宝哥布林"
+  ],
+  "2445690": [
+   "失落城堡2"
+  ],
+  "2525310": [
+   "方块公国 (Drop Duchy)"
+  ],
+  "2526310": [
+   "熊视眈眈 (Out of Sight)"
+  ],
+  "2656540": [
+   "东方：平野孤鸿"
+  ],
+  "2694420": [
+   "射戮骑士"
+  ],
+  "2711030": [
+   "甘露岛 - 温馨的农场商店"
+  ],
+  "2738490": [
+   "寻日之旅"
+  ],
+  "2820820": [
+   "巨人杀手：暗黑之潮"
+  ],
+  "2825530": [
+   "旁观者：列车长 Beholder: Conductor"
+  ],
+  "2852980": [
+   "幽冥之王"
+  ],
+  "2853730": [
+   "碧海黑帆"
+  ],
+  "2900640": [
+   "TOEM 2 摄影冒险2"
+  ],
+  "2933080": [
+   "法外枭雄：滚石城Crime Boss: Rockay City"
+  ],
+  "2933130": [
+   "指环王：重返墨瑞亚Return to Moria"
+  ],
+  "2951630": [
+   "全面战争：法老 王朝版"
+  ],
+  "3093400": [
+   "斗阵骑士 Knightica"
+  ],
+  "3094480": [
+   "烂奶酪 (Bad Cheese)"
+  ],
+  "3132930": [
+   "纪念碑谷 3"
+  ],
+  "3240220": [
+   "Grand Theft Auto V 增强版"
+  ],
+  "3280350": [
+   "死亡搁浅2"
+  ],
+  "3504780": [
+   "无主星渊"
+  ],
+  "3558670": [
+   "古墓丽影：亚特兰蒂斯遗迹"
+  ],
+  "3669870": [
+   "控制: 共振"
+  ],
+  "4078430": [
+   "星球大战：银河赛车手"
+  ],
+  "4859110": [
+   "非洲之角"
+  ]
+ },
+ "byTitle": {
+  "20 minutes till dawn": [
+   "黎明前20分钟"
+  ],
+  "7 days to die": [
+   "七日杀"
+  ],
+  "a mortician s tale": [
+   "殡葬师的故事"
+  ],
+  "a plague tale innocence": [
+   "瘟疫传说 无罪"
+  ],
+  "a plague tale requiem": [
+   "瘟疫传说 安魂曲"
+  ],
+  "a short hike": [
+   "短途旅行"
+  ],
+  "a way out": [
+   "逃出生天"
+  ],
+  "ace attorney": [
+   "逆转裁判"
+  ],
+  "across the obelisk": [
+   "方尖碑彼端"
+  ],
+  "aer memories of old": [
+   "旧忆"
+  ],
+  "against the storm": [
+   "风暴之城"
+  ],
+  "age of empires ii": [
+   "帝国时代2"
+  ],
+  "age of empires iv": [
+   "帝国时代4"
+  ],
+  "ai the somnium files": [
+   "AI 梦境档案"
+  ],
+  "american truck simulator": [
+   "美国卡车模拟"
+  ],
+  "among us": [
+   "太空狼人杀",
+   "在我们之中"
+  ],
+  "angry birds": [
+   "愤怒的小鸟"
+  ],
+  "animal crossing": [
+   "动物森友会"
+  ],
+  "anno": [
+   "纪元"
+  ],
+  "antichamber": [
+   "反空间"
+  ],
+  "apex legends": [
+   "Apex英雄"
+  ],
+  "ark survival ascended": [
+   "方舟 生存飞升"
+  ],
+  "ark survival evolved": [
+   "方舟 生存进化",
+   "方舟生存进化"
+  ],
+  "arknights": [
+   "明日方舟"
+  ],
+  "assassin s creed": [
+   "刺客信条"
+  ],
+  "astroneer": [
+   "异星探险家"
+  ],
+  "axiom verge": [
+   "公理边缘"
+  ],
+  "azur lane": [
+   "碧蓝航线"
+  ],
+  "baba is you": [
+   "巴巴是你"
+  ],
+  "backpack battles": [
+   "背包乱斗"
+  ],
+  "backpack hero": [
+   "背包英雄",
+   "背包英雄 Backpack Hero"
+  ],
+  "balatro": [
+   "小丑牌"
+  ],
+  "baldur s gate 3": [
+   "博德之门3",
+   "博德之门"
+  ],
+  "bastion": [
+   "堡垒"
+  ],
+  "batman arkham city": [
+   "蝙蝠侠 阿卡姆之城"
+  ],
+  "batman arkham knight": [
+   "蝙蝠侠 阿卡姆骑士"
+  ],
+  "batman the telltale series": [
+   "蝙蝠侠"
+  ],
+  "battleblock theater": [
+   "战斗砖块剧场"
+  ],
+  "battlefleet gothic armada": [
+   "哥特舰队 阿玛达"
+  ],
+  "bayonetta": [
+   "猎天使魔女"
+  ],
+  "beat saber": [
+   "节奏光剑"
+  ],
+  "beholder": [
+   "旁观者"
+  ],
+  "bellwright": [
+   "钟声之主"
+  ],
+  "besiege": [
+   "围攻"
+  ],
+  "bioshock": [
+   "生化奇兵"
+  ],
+  "bioshock infinite": [
+   "生化奇兵 无限"
+  ],
+  "black myth wukong": [
+   "黑神话 悟空",
+   "黑神话悟空"
+  ],
+  "blasphemous": [
+   "渎神"
+  ],
+  "blasphemous 2": [
+   "渎神2"
+  ],
+  "bloodborne": [
+   "血源诅咒"
+  ],
+  "bloons td": [
+   "气球塔防"
+  ],
+  "bloons td 6": [
+   "气球塔防6"
+  ],
+  "blue archive": [
+   "蔚蓝档案"
+  ],
+  "borderlands": [
+   "无主之地"
+  ],
+  "borderlands 2": [
+   "无主之地2"
+  ],
+  "borderlands 3": [
+   "无主之地3"
+  ],
+  "braid": [
+   "时空幻境"
+  ],
+  "brotato": [
+   "土豆兄弟",
+   "土豆兄弟(Brotato)"
+  ],
+  "brothers a tale of two sons": [
+   "兄弟 双子传说",
+   "兄弟：双子传说 重制版（Brothers: A Tale of Two Sons Remake）"
+  ],
+  "buckshot roulette": [
+   "恶魔轮盘"
+  ],
+  "bully": [
+   "恶霸鲁尼"
+  ],
+  "castle crashers": [
+   "城堡破坏者"
+  ],
+  "castlevania": [
+   "恶魔城"
+  ],
+  "celeste": [
+   "蔚蓝"
+  ],
+  "chained together": [
+   "链在一起"
+  ],
+  "chinese paladin": [
+   "仙剑奇侠传"
+  ],
+  "chrono trigger": [
+   "时空之轮"
+  ],
+  "cities skylines": [
+   "都市天际线"
+  ],
+  "cities skylines ii": [
+   "都市天际线2"
+  ],
+  "civilization vi": [
+   "文明6",
+   "文明VI"
+  ],
+  "civilization vii": [
+   "文明7"
+  ],
+  "clannad": [
+   "CLANNAD"
+  ],
+  "clash of clans": [
+   "部落冲突"
+  ],
+  "clash royale": [
+   "皇室战争"
+  ],
+  "coffee talk": [
+   "咖啡心语"
+  ],
+  "company of heroes": [
+   "英雄连"
+  ],
+  "content warning": [
+   "内容警告"
+  ],
+  "contra": [
+   "魂斗罗"
+  ],
+  "cookie run": [
+   "姜饼人"
+  ],
+  "core keeper": [
+   "护核纪元"
+  ],
+  "counter strike 2": [
+   "反恐精英2",
+   "CS2"
+  ],
+  "counter strike global offensive": [
+   "反恐精英 全球攻势",
+   "CSGO"
+  ],
+  "crash bandicoot": [
+   "古惑狼"
+  ],
+  "crash team racing": [
+   "古惑狼赛车"
+  ],
+  "crusader kings": [
+   "十字军之王"
+  ],
+  "cube escape": [
+   "方块逃脱"
+  ],
+  "cult of the lamb": [
+   "咩咩启示录"
+  ],
+  "cuphead": [
+   "茶杯头"
+  ],
+  "cut the rope": [
+   "割绳子"
+  ],
+  "cyberpunk 2077": [
+   "赛博朋克2077",
+   "赛博朋克"
+  ],
+  "danganronpa": [
+   "弹丸论破"
+  ],
+  "danganronpa trigger happy havoc": [
+   "弹丸论破 希望的学园和绝望的高中生"
+  ],
+  "dark souls ii": [
+   "黑暗之魂2"
+  ],
+  "dark souls iii": [
+   "黑暗之魂3",
+   "黑魂3"
+  ],
+  "dark souls remastered": [
+   "黑暗之魂 重制版",
+   "黑暗之魂"
+  ],
+  "dave the diver": [
+   "潜水员戴夫"
+  ],
+  "days gone": [
+   "往日不再"
+  ],
+  "dead by daylight": [
+   "黎明杀机"
+  ],
+  "dead cells": [
+   "死亡细胞"
+  ],
+  "dead island": [
+   "死亡岛"
+  ],
+  "death must die": [
+   "死神必须死"
+  ],
+  "death stranding": [
+   "死亡搁浅",
+   "死亡搁浅2"
+  ],
+  "death s door": [
+   "死亡之门"
+  ],
+  "deep rock galactic": [
+   "深岩银河"
+  ],
+  "deep rock galactic survivor": [
+   "深岩银河 幸存者"
+  ],
+  "deltarune": [
+   "三角符文"
+  ],
+  "detroit become human": [
+   "底特律 化身为人"
+  ],
+  "deus ex": [
+   "杀出重围"
+  ],
+  "devil may cry": [
+   "鬼泣"
+  ],
+  "devil may cry 5": [
+   "鬼泣5"
+  ],
+  "diablo": [
+   "暗黑破坏神"
+  ],
+  "diablo iv": [
+   "暗黑破坏神4",
+   "暗黑4"
+  ],
+  "dinkum": [
+   "澳洲梦想镇"
+  ],
+  "disco elysium": [
+   "极乐迪斯科"
+  ],
+  "dishonored": [
+   "耻辱"
+  ],
+  "dishonored 2": [
+   "耻辱2"
+  ],
+  "divinity original sin 2": [
+   "神界 原罪2",
+   "神界原罪2",
+   "神界：原罪2 - 终极版"
+  ],
+  "doki doki literature club": [
+   "心跳文学部"
+  ],
+  "don t starve": [
+   "饥荒"
+  ],
+  "don t starve together": [
+   "饥荒联机版"
+  ],
+  "doom": [
+   "毁灭战士"
+  ],
+  "doom eternal": [
+   "毁灭战士 永恒"
+  ],
+  "dorfromantik": [
+   "筑梦颂"
+  ],
+  "dota 2": [
+   "刀塔2",
+   "DOTA2"
+  ],
+  "dragon ball": [
+   "龙珠"
+  ],
+  "dragon s dogma": [
+   "龙之信条"
+  ],
+  "dredge": [
+   "渔帆暗涌"
+  ],
+  "duck game": [
+   "鸭王争霸赛"
+  ],
+  "dying light": [
+   "消逝的光芒"
+  ],
+  "dying light 2": [
+   "消逝的光芒2"
+  ],
+  "elden ring": [
+   "艾尔登法环",
+   "老头环"
+  ],
+  "elite dangerous": [
+   "精英 危险"
+  ],
+  "ender lilies": [
+   "终焉之莉莉"
+  ],
+  "ender magnolia": [
+   "终焉之玛格诺利亚"
+  ],
+  "endless space": [
+   "无尽空间"
+  ],
+  "enshrouded": [
+   "雾锁王国"
+  ],
+  "enter the gungeon": [
+   "挺进地牢"
+  ],
+  "escape academy": [
+   "逃脱学院"
+  ],
+  "escape simulator": [
+   "逃脱模拟器"
+  ],
+  "euro truck simulator 2": [
+   "欧洲卡车模拟2",
+   "欧卡2"
+  ],
+  "europa universalis": [
+   "欧陆风云"
+  ],
+  "eve online": [
+   "星战前夜"
+  ],
+  "everspace": [
+   "永久空间"
+  ],
+  "everspace 2": [
+   "永久空间2"
+  ],
+  "f i s t forged in shadow torch": [
+   "暗影火炬城"
+  ],
+  "factorio": [
+   "异星工厂"
+  ],
+  "fall guys": [
+   "糖豆人"
+  ],
+  "fallout": [
+   "辐射"
+  ],
+  "fallout 4": [
+   "辐射4"
+  ],
+  "fallout 76": [
+   "辐射76"
+  ],
+  "fallout new vegas": [
+   "辐射 新维加斯"
+  ],
+  "far cry": [
+   "孤岛惊魂"
+  ],
+  "farming simulator": [
+   "模拟农场"
+  ],
+  "final fantasy": [
+   "最终幻想"
+  ],
+  "final fantasy vii remake": [
+   "最终幻想7 重制版",
+   "最终幻想7"
+  ],
+  "final fantasy xv": [
+   "最终幻想15"
+  ],
+  "final fantasy xvi": [
+   "最终幻想16"
+  ],
+  "fire emblem": [
+   "火焰之纹章"
+  ],
+  "firewatch": [
+   "看火人"
+  ],
+  "five nights at freddy s": [
+   "玩具熊的五夜后宫",
+   "玩具熊的五夜惊魂"
+  ],
+  "five nights at freddy s 2": [
+   "玩具熊的五夜后宫2"
+  ],
+  "five nights at freddy s 4": [
+   "玩具熊的五夜后宫4"
+  ],
+  "florence": [
+   "弗洛伦斯"
+  ],
+  "flotsam": [
+   "浮木",
+   "Flotsam 浮游世界"
+  ],
+  "for honor": [
+   "荣耀战魂"
+  ],
+  "forza": [
+   "极限竞速"
+  ],
+  "frostpunk": [
+   "冰汽时代",
+   "冰霜朋克"
+  ],
+  "frostpunk 2": [
+   "冰汽时代2"
+  ],
+  "fruit ninja": [
+   "水果忍者"
+  ],
+  "ftl": [
+   "超越光速"
+  ],
+  "ftl faster than light": [
+   "超越光速"
+  ],
+  "garry s mod": [
+   "盖瑞模组"
+  ],
+  "gears of war": [
+   "战争机器"
+  ],
+  "genshin impact": [
+   "原神"
+  ],
+  "getting over it": [
+   "掘地求升"
+  ],
+  "ghost of tsushima": [
+   "对马岛之魂"
+  ],
+  "ghost of tsushima director s cut": [
+   "对马岛之魂 导演剪辑版"
+  ],
+  "ghost recon": [
+   "幽灵行动"
+  ],
+  "ghostwire tokyo": [
+   "幽灵线 东京"
+  ],
+  "goat simulator": [
+   "模拟山羊"
+  ],
+  "goat simulator 3": [
+   "模拟山羊3"
+  ],
+  "god of war": [
+   "战神"
+  ],
+  "god of war ragnar k": [
+   "战神 诸神黄昏"
+  ],
+  "gorogoa": [
+   "画中世界"
+  ],
+  "grand theft auto iv": [
+   "侠盗猎车手4",
+   "GTA4"
+  ],
+  "grand theft auto v": [
+   "侠盗猎车手5",
+   "GTA5",
+   "GTA V",
+   "Grand Theft Auto V 增强版"
+  ],
+  "grand theft auto san andreas": [
+   "侠盗猎车手 圣安地列斯",
+   "GTA 圣安地列斯"
+  ],
+  "graveyard keeper": [
+   "守墓人",
+   "墓场物语"
+  ],
+  "green hell": [
+   "绿色地狱"
+  ],
+  "griftlands": [
+   "欺诈之地"
+  ],
+  "gris": [
+   "格莉丝"
+  ],
+  "grounded": [
+   "禁闭求生"
+  ],
+  "guacamelee": [
+   "墨西哥英雄大混战"
+  ],
+  "gujian": [
+   "古剑奇谭"
+  ],
+  "gujian 3": [
+   "古剑奇谭3"
+  ],
+  "hades": [
+   "哈迪斯",
+   "黑帝斯"
+  ],
+  "hades ii": [
+   "哈迪斯2",
+   "哈迪斯II"
+  ],
+  "half life": [
+   "半条命"
+  ],
+  "half life 2": [
+   "半条命2"
+  ],
+  "half life alyx": [
+   "半条命 爱莉克斯"
+  ],
+  "halls of torment": [
+   "折磨大厅"
+  ],
+  "halo the master chief collection": [
+   "光环 士官长合集",
+   "光环"
+  ],
+  "harvest moon": [
+   "牧场物语"
+  ],
+  "hearthstone": [
+   "炉石传说"
+  ],
+  "hearts of iron": [
+   "钢铁雄心"
+  ],
+  "heavy rain": [
+   "暴雨"
+  ],
+  "hero s adventure road to passion": [
+   "大侠立志传"
+  ],
+  "hi fi rush": [
+   "完美音浪"
+  ],
+  "hidden folks": [
+   "隐藏的人"
+  ],
+  "higurashi": [
+   "寒蝉鸣泣之时"
+  ],
+  "hitman": [
+   "杀手"
+  ],
+  "hollow knight": [
+   "空洞骑士"
+  ],
+  "hollow knight silksong": [
+   "空洞骑士 丝之歌",
+   "丝之歌"
+  ],
+  "homeworld": [
+   "家园"
+  ],
+  "honkai star rail": [
+   "崩坏 星穹铁道",
+   "星穹铁道"
+  ],
+  "horizon zero dawn": [
+   "地平线 零之曙光"
+  ],
+  "hotline miami": [
+   "迈阿密热线"
+  ],
+  "house flipper": [
+   "房产达人"
+  ],
+  "house flipper 2": [
+   "房产达人2"
+  ],
+  "human fall flat": [
+   "人类一败涂地"
+  ],
+  "icey": [
+   "艾希"
+  ],
+  "inscryption": [
+   "邪恶冥刻"
+  ],
+  "inside": [
+   "深入"
+  ],
+  "into the breach": [
+   "陷阵之志"
+  ],
+  "it takes two": [
+   "双人成行"
+  ],
+  "jackbox party pack": [
+   "你画我猜"
+  ],
+  "jetpack joyride": [
+   "疯狂喷气机"
+  ],
+  "journey": [
+   "风之旅人"
+  ],
+  "journey to the savage planet": [
+   "野蛮星球之旅"
+  ],
+  "just cause": [
+   "正当防卫"
+  ],
+  "just dance": [
+   "舞力全开"
+  ],
+  "katana zero": [
+   "武士零"
+  ],
+  "keep talking and nobody explodes": [
+   "继续说话就有人爆炸"
+  ],
+  "kentucky route zero": [
+   "肯塔基零号公路"
+  ],
+  "kerbal space program": [
+   "坎巴拉太空计划"
+  ],
+  "kingdom come deliverance": [
+   "天国 拯救"
+  ],
+  "kingdom rush": [
+   "王国保卫战"
+  ],
+  "kingdom rush 5 alliance": [
+   "王国保卫战5 联盟"
+  ],
+  "kingdom rush frontiers": [
+   "王国保卫战 前线"
+  ],
+  "kingdom rush origins": [
+   "王国保卫战 起源"
+  ],
+  "kingdom rush vengeance": [
+   "王国保卫战 复仇"
+  ],
+  "l a noire": [
+   "黑色洛城"
+  ],
+  "league of legends": [
+   "英雄联盟",
+   "LOL"
+  ],
+  "left 4 dead": [
+   "求生之路"
+  ],
+  "left 4 dead 2": [
+   "求生之路2"
+  ],
+  "lethal company": [
+   "致命公司"
+  ],
+  "lies of p": [
+   "匹诺曹的谎言"
+  ],
+  "life is strange": [
+   "奇异人生"
+  ],
+  "like a dragon": [
+   "如龙"
+  ],
+  "limbo": [
+   "地狱边境"
+  ],
+  "little busters": [
+   "小小克星"
+  ],
+  "little nightmares": [
+   "小小噩梦"
+  ],
+  "littlebigplanet": [
+   "小小大星球"
+  ],
+  "loop hero": [
+   "循环英雄",
+   "循环勇士"
+  ],
+  "mad max": [
+   "疯狂的麦克斯"
+  ],
+  "mafia": [
+   "四海兄弟",
+   "黑手党"
+  ],
+  "mafia ii": [
+   "四海兄弟2",
+   "四海兄弟II 最终版"
+  ],
+  "mafia iii": [
+   "四海兄弟3"
+  ],
+  "magicka": [
+   "魔能"
+  ],
+  "manifold garden": [
+   "多重花园"
+  ],
+  "manor lords": [
+   "庄园领主"
+  ],
+  "marvel s spider man remastered": [
+   "漫威蜘蛛侠"
+  ],
+  "marvel s spider man miles morales": [
+   "蜘蛛侠 迈尔斯"
+  ],
+  "max payne": [
+   "马克思佩恩"
+  ],
+  "medieval dynasty": [
+   "中世纪王朝"
+  ],
+  "metal gear solid": [
+   "潜龙谍影",
+   "合金装备"
+  ],
+  "metal slug": [
+   "合金弹头"
+  ],
+  "metro 2033": [
+   "地铁2033"
+  ],
+  "metro exodus": [
+   "地铁 离去"
+  ],
+  "metro last light": [
+   "地铁 最后的曙光"
+  ],
+  "microsoft flight simulator": [
+   "微软飞行模拟"
+  ],
+  "middle earth shadow of mordor": [
+   "中土世界 暗影魔多"
+  ],
+  "middle earth shadow of war": [
+   "中土世界 战争之影"
+  ],
+  "minecraft": [
+   "我的世界"
+  ],
+  "minecraft dungeons": [
+   "我的世界 地下城"
+  ],
+  "mini metro": [
+   "迷你地铁"
+  ],
+  "mini motorways": [
+   "迷你公路"
+  ],
+  "miside": [
+   "米塔"
+  ],
+  "monster hunter rise": [
+   "怪物猎人 崛起"
+  ],
+  "monster hunter wilds": [
+   "怪物猎人 荒野"
+  ],
+  "monster hunter world": [
+   "怪物猎人 世界",
+   "怪猎世界"
+  ],
+  "monster train": [
+   "怪物火车"
+  ],
+  "monument valley": [
+   "纪念碑谷"
+  ],
+  "monument valley 2": [
+   "纪念碑谷2"
+  ],
+  "mortal kombat": [
+   "真人快打"
+  ],
+  "mount blade": [
+   "骑马与砍杀"
+  ],
+  "mount blade ii bannerlord": [
+   "骑马与砍杀2",
+   "骑砍2"
+  ],
+  "moving out": [
+   "胡闹搬家"
+  ],
+  "my time at portia": [
+   "波西亚时光"
+  ],
+  "my time at sandrock": [
+   "沙石镇时光"
+  ],
+  "necesse": [
+   "奈斯启示录"
+  ],
+  "need for speed": [
+   "极品飞车"
+  ],
+  "needy streamer overload": [
+   "主播女孩重度依赖"
+  ],
+  "neon abyss": [
+   "霓虹深渊"
+  ],
+  "nier replicant": [
+   "尼尔 人工生命"
+  ],
+  "nier automata": [
+   "尼尔 机械纪元",
+   "尼尔"
+  ],
+  "night in the woods": [
+   "林中之夜"
+  ],
+  "nine sols": [
+   "九日"
+  ],
+  "no man s sky": [
+   "无人深空",
+   "No Man's Sky 无人深空"
+  ],
+  "not tonight": [
+   "今夜不回家"
+  ],
+  "octopath traveler": [
+   "八方旅人"
+  ],
+  "only up": [
+   "只有向上"
+  ],
+  "ori and the blind forest": [
+   "奥日与黑暗森林",
+   "奥日"
+  ],
+  "ori and the will of the wisps": [
+   "奥日与萤火意志"
+  ],
+  "orwell": [
+   "奥威尔"
+  ],
+  "outer wilds": [
+   "星际拓荒"
+  ],
+  "overcooked": [
+   "胡闹厨房",
+   "煮糊了"
+  ],
+  "overcooked 2": [
+   "胡闹厨房2",
+   "煮糊了2"
+  ],
+  "overcooked all you can eat": [
+   "胡闹厨房 全都好吃"
+  ],
+  "overwatch": [
+   "守望先锋"
+  ],
+  "oxenfree": [
+   "狼奔豕突"
+  ],
+  "oxenfree ii": [
+   "狼奔豕突2"
+  ],
+  "palworld": [
+   "幻兽帕鲁",
+   "Palworld / 幻兽帕鲁"
+  ],
+  "papers please": [
+   "请出示文件"
+  ],
+  "party animals": [
+   "猛兽派对"
+  ],
+  "payday": [
+   "收获日"
+  ],
+  "pc building simulator": [
+   "装机模拟器",
+   "装机模拟器 (PC Building Simulator)"
+  ],
+  "peak": [
+   "顶峰"
+  ],
+  "peglin": [
+   "哥布林弹球"
+  ],
+  "persona 3 reload": [
+   "女神异闻录3"
+  ],
+  "persona 4 golden": [
+   "女神异闻录4",
+   "P4G"
+  ],
+  "persona 5 royal": [
+   "女神异闻录5",
+   "P5R",
+   "女神异闻录5 皇家版"
+  ],
+  "phantom blade zero": [
+   "影之刃零"
+  ],
+  "phasmophobia": [
+   "恐鬼症"
+  ],
+  "planet coaster": [
+   "过山车之星"
+  ],
+  "planet zoo": [
+   "动物园之星"
+  ],
+  "planetarian": [
+   "星之梦"
+  ],
+  "plants vs zombies": [
+   "植物大战僵尸"
+  ],
+  "pokemon": [
+   "宝可梦"
+  ],
+  "portal": [
+   "传送门"
+  ],
+  "portal 2": [
+   "传送门2"
+  ],
+  "portal stories mel": [
+   "传送门故事 梅尔"
+  ],
+  "powerwash simulator": [
+   "冲就完事模拟器"
+  ],
+  "prince of persia": [
+   "波斯王子"
+  ],
+  "prison architect": [
+   "监狱建筑师"
+  ],
+  "project zomboid": [
+   "僵尸毁灭工程"
+  ],
+  "pubg battlegrounds": [
+   "绝地求生",
+   "吃鸡"
+  ],
+  "pummel party": [
+   "揍击派对"
+  ],
+  "pyre": [
+   "柴堆"
+  ],
+  "raft": [
+   "木筏求生"
+  ],
+  "rainbow six": [
+   "彩虹六号"
+  ],
+  "ratchet clank": [
+   "瑞奇与叮当"
+  ],
+  "rayman": [
+   "雷曼"
+  ],
+  "rayman legends": [
+   "雷曼传奇"
+  ],
+  "rayman origins": [
+   "雷曼起源"
+  ],
+  "rebel galaxy": [
+   "勇闯银河系"
+  ],
+  "rebel galaxy outlaw": [
+   "勇闯银河系 亡命徒"
+  ],
+  "red dead redemption": [
+   "荒野大镖客"
+  ],
+  "red dead redemption 2": [
+   "荒野大镖客2",
+   "荒野大镖客 救赎2"
+  ],
+  "resident evil 2": [
+   "生化危机2"
+  ],
+  "resident evil 4": [
+   "生化危机4"
+  ],
+  "resident evil village": [
+   "生化危机8",
+   "生化危机 村庄"
+  ],
+  "return of the obra dinn": [
+   "奥伯拉丁的回归"
+  ],
+  "rimworld": [
+   "环世界"
+  ],
+  "rise of the tomb raider": [
+   "古墓丽影 崛起"
+  ],
+  "risk of rain": [
+   "雨中冒险"
+  ],
+  "risk of rain 2": [
+   "雨中冒险2"
+  ],
+  "rocket league": [
+   "火箭联盟"
+  ],
+  "roguebook": [
+   "盗贼之书"
+  ],
+  "rust": [
+   "腐蚀"
+  ],
+  "rusty lake": [
+   "绣湖"
+  ],
+  "rv there yet": [
+   "房车到了吗"
+  ],
+  "sable": [
+   "沙贝"
+  ],
+  "sackboy a big adventure": [
+   "麻布仔大冒险"
+  ],
+  "saints row": [
+   "黑道圣徒"
+  ],
+  "salt and sacrifice": [
+   "盐与牺牲"
+  ],
+  "salt and sanctuary": [
+   "盐与避难所"
+  ],
+  "samurai shodown": [
+   "侍魂"
+  ],
+  "satisfactory": [
+   "幸福工厂"
+  ],
+  "scrap mechanic": [
+   "废品机械师"
+  ],
+  "sea of solitude": [
+   "孤独之海"
+  ],
+  "sea of thieves": [
+   "盗贼之海"
+  ],
+  "sekiro shadows die twice": [
+   "只狼",
+   "只狼 影逝二度"
+  ],
+  "sengoku dynasty": [
+   "战国王朝"
+  ],
+  "shadow of the tomb raider": [
+   "古墓丽影 暗影"
+  ],
+  "shovel knight": [
+   "铲子骑士"
+  ],
+  "silent hill": [
+   "寂静岭"
+  ],
+  "simcity": [
+   "模拟城市"
+  ],
+  "sins of a solar empire": [
+   "太阳帝国的原罪"
+  ],
+  "skul the hero slayer": [
+   "骷髅 英雄杀手",
+   "小骨：英雄杀手(Skul: The Hero Slayer)"
+  ],
+  "slay the spire": [
+   "杀戮尖塔"
+  ],
+  "slay the spire 2": [
+   "杀戮尖塔2"
+  ],
+  "sleeping dogs": [
+   "热血无赖"
+  ],
+  "slime rancher": [
+   "史莱姆牧场"
+  ],
+  "slime rancher 2": [
+   "史莱姆牧场2"
+  ],
+  "sonic": [
+   "索尼克"
+  ],
+  "sons of the forest": [
+   "森林之子"
+  ],
+  "soulstone survivors": [
+   "灵魂石幸存者"
+  ],
+  "splatoon": [
+   "斯普拉遁"
+  ],
+  "split fiction": [
+   "双影奇境"
+  ],
+  "spyro reignited trilogy": [
+   "小龙斯派罗 重燃三部曲"
+  ],
+  "star citizen": [
+   "星际公民"
+  ],
+  "star wars battlefront ii": [
+   "星球大战 前线2",
+   "STAR WARS 前线 II"
+  ],
+  "star wars jedi fallen order": [
+   "星球大战 绝地 陨落的武士团"
+  ],
+  "star wars squadrons": [
+   "星球大战 战机中队",
+   "星球大战：战机中队"
+  ],
+  "starbound": [
+   "星界边境"
+  ],
+  "starcraft": [
+   "星际争霸"
+  ],
+  "stardew valley": [
+   "星露谷物语",
+   "星露谷"
+  ],
+  "starpoint gemini": [
+   "双子星座"
+  ],
+  "starsector": [
+   "远行星号"
+  ],
+  "state of decay": [
+   "腐烂国度"
+  ],
+  "steamworld dig": [
+   "蒸汽世界 挖掘"
+  ],
+  "steamworld dig 2": [
+   "蒸汽世界 挖掘2"
+  ],
+  "steamworld heist": [
+   "蒸汽世界 劫掠"
+  ],
+  "steins gate": [
+   "命运石之门"
+  ],
+  "stellar blade": [
+   "剑星"
+  ],
+  "stellaris": [
+   "群星"
+  ],
+  "stick fight": [
+   "火柴人大战"
+  ],
+  "story of seasons": [
+   "牧场物语"
+  ],
+  "street fighter": [
+   "街头霸王",
+   "街霸"
+  ],
+  "subnautica": [
+   "深海迷航"
+  ],
+  "subnautica below zero": [
+   "深海迷航 冰点之下"
+  ],
+  "subway surfers": [
+   "地铁跑酷"
+  ],
+  "suikoden": [
+   "幻想水浒传"
+  ],
+  "summer pockets": [
+   "夏日口袋"
+  ],
+  "super mario": [
+   "超级马力欧",
+   "超级马里奥"
+  ],
+  "superhot": [
+   "燥热"
+  ],
+  "superliminal": [
+   "超阈限空间"
+  ],
+  "surgeon simulator": [
+   "外科模拟"
+  ],
+  "sword and fairy": [
+   "仙剑奇侠传"
+  ],
+  "sword and fairy 7": [
+   "仙剑奇侠传7"
+  ],
+  "sword of the necromancer": [
+   "死灵法师之剑"
+  ],
+  "tales from the borderlands": [
+   "无主之地传说"
+  ],
+  "team fortress 2": [
+   "军团要塞2"
+  ],
+  "tekken": [
+   "铁拳"
+  ],
+  "terraria": [
+   "泰拉瑞亚"
+  ],
+  "the beginner s guide": [
+   "新手指南"
+  ],
+  "the binding of isaac": [
+   "以撒的结合"
+  ],
+  "the binding of isaac rebirth": [
+   "以撒的结合",
+   "以撒的结合 重生"
+  ],
+  "the crew": [
+   "飙酷车神"
+  ],
+  "the division": [
+   "全境封锁"
+  ],
+  "the elder scrolls iv oblivion": [
+   "上古卷轴4",
+   "湮灭"
+  ],
+  "the elder scrolls v skyrim": [
+   "上古卷轴5",
+   "上古卷轴 天际",
+   "老滚5"
+  ],
+  "the escapists": [
+   "逃脱者"
+  ],
+  "the evil within": [
+   "恶灵附身"
+  ],
+  "the forest": [
+   "森林"
+  ],
+  "the house in fata morgana": [
+   "海市蜃楼之馆"
+  ],
+  "the king of fighters": [
+   "拳皇"
+  ],
+  "the last of us part i": [
+   "最后生还者",
+   "美国末日"
+  ],
+  "the last of us part ii": [
+   "最后生还者2"
+  ],
+  "the legend of sword and fairy": [
+   "仙剑奇侠传"
+  ],
+  "the legend of zelda": [
+   "塞尔达传说"
+  ],
+  "the long dark": [
+   "漫漫长夜"
+  ],
+  "the outer worlds": [
+   "天外世界"
+  ],
+  "the past within": [
+   "内在昔日"
+  ],
+  "the room": [
+   "未上锁的房间"
+  ],
+  "the sims": [
+   "模拟人生"
+  ],
+  "the sims 4": [
+   "模拟人生4"
+  ],
+  "the stanley parable": [
+   "史丹利的寓言"
+  ],
+  "the talos principle": [
+   "塔罗斯的法则"
+  ],
+  "the unfinished swan": [
+   "未完成的天鹅"
+  ],
+  "the walking dead": [
+   "行尸走肉"
+  ],
+  "the wandering village": [
+   "漂泊牧歌"
+  ],
+  "the witcher": [
+   "巫师"
+  ],
+  "the witcher 2 assassins of kings": [
+   "巫师2"
+  ],
+  "the witcher 3 wild hunt": [
+   "巫师3",
+   "巫师3 狂猎"
+  ],
+  "the witness": [
+   "见证者"
+  ],
+  "the wolf among us": [
+   "与狼同行"
+  ],
+  "this war of mine": [
+   "这是我的战争"
+  ],
+  "tiny rogues": [
+   "小小盗贼"
+  ],
+  "tiny tina s wonderlands": [
+   "小缇娜的奇幻之地"
+  ],
+  "titanfall": [
+   "泰坦陨落"
+  ],
+  "tomb raider": [
+   "古墓丽影"
+  ],
+  "total war": [
+   "全面战争"
+  ],
+  "total war warhammer": [
+   "全面战争 战锤",
+   "全面战争：战锤"
+  ],
+  "tower of fantasy": [
+   "幻塔"
+  ],
+  "townscaper": [
+   "城镇叠叠乐"
+  ],
+  "transistor": [
+   "晶体管"
+  ],
+  "trine": [
+   "三位一体"
+  ],
+  "trine 2": [
+   "三位一体2"
+  ],
+  "trine 3": [
+   "三位一体3"
+  ],
+  "trine 4": [
+   "三位一体4"
+  ],
+  "tropico": [
+   "海岛大亨"
+  ],
+  "tropico 6": [
+   "海岛大亨6"
+  ],
+  "tunic": [
+   "图尼克"
+  ],
+  "turnip boy commits tax evasion": [
+   "萝卜男孩逃税记"
+  ],
+  "two point campus": [
+   "双点校园"
+  ],
+  "two point hospital": [
+   "双点医院"
+  ],
+  "ultimate chicken horse": [
+   "超级鸡马"
+  ],
+  "umineko": [
+   "海猫鸣泣之时"
+  ],
+  "uncharted": [
+   "神秘海域"
+  ],
+  "undertale": [
+   "传说之下"
+  ],
+  "unpacking": [
+   "搬家"
+  ],
+  "unrailed": [
+   "胡闹火车"
+  ],
+  "unravel": [
+   "毛线小精灵"
+  ],
+  "unravel two": [
+   "毛线小精灵2"
+  ],
+  "untitled goose game": [
+   "捣蛋鹅",
+   "鹅作剧"
+  ],
+  "v rising": [
+   "夜族崛起"
+  ],
+  "va 11 hall a": [
+   "赛博朋克酒保行动"
+  ],
+  "va 11 hall a cyberpunk bartender action": [
+   "赛博朋克酒保行动"
+  ],
+  "valheim": [
+   "英灵神殿"
+  ],
+  "valorant": [
+   "无畏契约",
+   "瓦罗兰特"
+  ],
+  "vampire survivors": [
+   "吸血鬼幸存者",
+   "Vampire Survivors - 吸血鬼幸存者"
+  ],
+  "wandering sword": [
+   "逸剑风云决"
+  ],
+  "warcraft": [
+   "魔兽争霸"
+  ],
+  "watch dogs": [
+   "看门狗"
+  ],
+  "we were here": [
+   "我们曾在此"
+  ],
+  "webfishing": [
+   "钓鱼佬"
+  ],
+  "what remains of edith finch": [
+   "艾迪芬奇的记忆"
+  ],
+  "wildfrost": [
+   "狂野霜寒"
+  ],
+  "witch spring": [
+   "魔女之泉"
+  ],
+  "wolfenstein": [
+   "德军总部"
+  ],
+  "world of warcraft": [
+   "魔兽世界"
+  ],
+  "wuchang fallen feathers": [
+   "明末 渊虚之羽"
+  ],
+  "wuthering waves": [
+   "鸣潮"
+  ],
+  "x4 foundations": [
+   "X4 基石"
+  ],
+  "xcom": [
+   "幽浮"
+  ],
+  "xenoblade": [
+   "异度神剑"
+  ],
+  "xuan yuan sword": [
+   "轩辕剑"
+  ],
+  "yakuza": [
+   "如龙"
+  ],
+  "zenless zone zero": [
+   "绝区零"
+  ],
+  "zero escape the nonary games": [
+   "极限脱出"
+  ],
+  "kami hd": [
+   "大神"
+  ],
+  "assassins creed syndicate": [
+   "刺客信条：枭雄"
+  ],
+  "anodyne 2 return to dust": [
+   "镇痛2：归于尘土"
+  ],
+  "for the king": [
+   "为了吾王 / For The King"
+  ],
+  "crashlands": [
+   "崩溃大陆"
+  ],
+  "death coming": [
+   "Death Coming/死神来了"
+  ],
+  "a total war saga troy": [
+   "全面战争传奇：特洛伊"
+  ],
+  "pikuniku": [
+   "野餐大冒险"
+  ],
+  "warframe": [
+   "Warframe 星际战甲"
+  ],
+  "darkest dungeon": [
+   "暗黑地牢 Darkest Dungeon"
+  ],
+  "jurassic world evolution": [
+   "侏罗纪世界：进化"
+  ],
+  "metro last light redux": [
+   "地铁：最后的曙光 重制版"
+  ],
+  "tales of the neon sea": [
+   "迷雾侦探"
+  ],
+  "control": [
+   "控制: 共振"
+  ],
+  "guild of dungeoneering": [
+   "地下城探险公会终极版 Guild of Dungeoneering Ultimate Edition"
+  ],
+  "thehunter call of the wild": [
+   "猎人：荒野的召唤"
+  ],
+  "godfall": [
+   "众神陨落"
+  ],
+  "cris tales": [
+   "水晶传说 Cris Tales"
+  ],
+  "total war warhammer iii": [
+   "全面战争：战锤3"
+  ],
+  "insurmountable": [
+   "孤山难越 Insurmountable"
+  ],
+  "just die already": [
+   "模拟老大爷"
+  ],
+  "kards the wwii card game": [
+   "KARDS - 二战卡牌游戏"
+  ],
+  "shop titans": [
+   "传奇商店"
+  ],
+  "lawn mowing simulator": [
+   "割草模拟器 / Lawn Mowing Simulator"
+  ],
+  "destiny 2": [
+   "命运2"
+  ],
+  "ring of pain": [
+   "苦痛之环 Ring of Pain"
+  ],
+  "hundred days winemaking simulator": [
+   "酿造物语 (Hundred Days - Winemaking Simulator)"
+  ],
+  "rising hell": [
+   "杀戮之源 / Rising Hell"
+  ],
+  "darkwood": [
+   "阴暗森林 Darkwood"
+  ],
+  "wildcat gun machine": [
+   "暴走枪姬 Wildcat Gun Machine"
+  ],
+  "death stranding content": [
+   "死亡搁浅2"
+  ],
+  "gamedec definitive edition": [
+   "骇游侠探 - 决定版"
+  ],
+  "warpips": [
+   "小兵大战 - Warpips"
+  ],
+  "call of the sea": [
+   "海之呼唤"
+  ],
+  "tunche": [
+   "密林传奇"
+  ],
+  "shapez": [
+   "异形工厂（Shapez）"
+  ],
+  "breathedge": [
+   "呼吸边缘"
+  ],
+  "kao the kangaroo": [
+   "袋鼠闯天关"
+  ],
+  "midnight ghost hunt": [
+   "午夜猎魂"
+  ],
+  "guacamelee super turbo championship edition": [
+   "墨西哥英雄大混战:超级漩涡冠军版 Guacamelee! Super Turbo Championship Edition"
+  ],
+  "guacamelee 2": [
+   "墨西哥英雄大混战2 Guacamelee! 2"
+  ],
+  "the dungeon of naheulbeuk the amulet of chaos": [
+   "纳赫鲁博王国地下城：混沌护符"
+  ],
+  "the elder scrolls online": [
+   "上古卷轴OL"
+  ],
+  "black book": [
+   "黑书"
+  ],
+  "out of line": [
+   "边界之外"
+  ],
+  "the forest quartet": [
+   "森林四重奏 / The Forest Quartet"
+  ],
+  "model builder complete edition": [
+   "胶佬模拟器"
+  ],
+  "godlike burger": [
+   "宇宙汉堡王 Godlike Burger"
+  ],
+  "eternal threads": [
+   "无穷时线"
+  ],
+  "tandem a tale of shadows": [
+   "艾玛和泰迪熊：影子历险记"
+  ],
+  "golden light": [
+   "金色的光芒"
+  ],
+  "deliver us mars": [
+   "火星孤征"
+  ],
+  "gigabash": [
+   "巨击大乱斗"
+  ],
+  "predecessor": [
+   "先驱"
+  ],
+  "melvor idle": [
+   "Melvor Idle 梅尔沃放置"
+  ],
+  "cat quest": [
+   "猫咪斗恶龙 Cat Quest"
+  ],
+  "ghostrunner": [
+   "Ghostrunner - 幽灵行者"
+  ],
+  "lost castle": [
+   "失落城堡2"
+  ],
+  "call of the wild the angler": [
+   "荒野的召唤：垂钓者"
+  ],
+  "the big con": [
+   "大骗局"
+  ],
+  "electrician simulator": [
+   "电工模拟器"
+  ],
+  "firestone idle clicker online rpg": [
+   "火之石 – 放置点击英雄RPG"
+  ],
+  "dragon age inquisition game of the year edition": [
+   "龙腾世纪审判"
+  ],
+  "marvel s midnight suns": [
+   "漫威暗夜之子"
+  ],
+  "weird west definitive edition": [
+   "诡野西部: 决定版"
+  ],
+  "the falconeer": [
+   "空战猎鹰"
+  ],
+  "floppy knights": [
+   "软盘骑士"
+  ],
+  "teenage mutant ninja turtles shredder s revenge": [
+   "忍者龟：施莱德的复仇"
+  ],
+  "the callisto protocol": [
+   "木卫四协议"
+  ],
+  "gigantic rampage edition": [
+   "巨兽战争：狂暴版"
+  ],
+  "trek to yomi": [
+   "黄泉之路"
+  ],
+  "sniper ghost warrior contracts": [
+   "狙击手：幽灵战士契约"
+  ],
+  "toem": [
+   "TOEM 2 摄影冒险2"
+  ],
+  "arcadegeddon": [
+   "酷玩乱斗"
+  ],
+  "bus simulator 21 next stop": [
+   "巴士模拟器 21"
+  ],
+  "bus simulator 21 modding kit": [
+   "巴士模拟器 21"
+  ],
+  "necromunda hired gun": [
+   "涅克罗蒙达：赏金猎人"
+  ],
+  "the lord of the rings return to moria": [
+   "指环王：重返墨瑞亚Return to Moria"
+  ],
+  "ghostrunner 2": [
+   "幽灵行者 2（Ghostrunner 2）"
+  ],
+  "kill knight": [
+   "射戮骑士"
+  ],
+  "hell let loose": [
+   "人间地狱"
+  ],
+  "behind the frame the finest scenery": [
+   "倾听画语: 最美好的景色"
+  ],
+  "eastern exorcist": [
+   "斩妖行"
+  ],
+  "humankind": [
+   "人类"
+  ],
+  "hardspace shipbreaker": [
+   "迷走深空：碎舰师"
+  ],
+  "lysfanga the time shift warrior": [
+   "时之刃"
+  ],
+  "grand theft auto v enhanced": [
+   "Grand Theft Auto V 增强版"
+  ],
+  "jurassic world evolution 2": [
+   "侏罗纪世界：进化 2"
+  ],
+  "crime boss rockay city": [
+   "法外枭雄：滚石城Crime Boss: Rockay City"
+  ],
+  "botanicula": [
+   "植物精灵 (Botanicula)"
+  ],
+  "chuchel": [
+   "毛线先生 (CHUCHEL)"
+  ],
+  "albion online": [
+   "阿尔比恩 ONLINE"
+  ],
+  "touch type tale": [
+   "Touch Type Tale ( 指尖传说 )"
+  ],
+  "gigapocalypse": [
+   "巨兽浩劫"
+  ],
+  "deliver at all costs": [
+   "绝递必达"
+  ],
+  "ogu and the secret forest": [
+   "奥咕和秘密森林"
+  ],
+  "liberte": [
+   "自由"
+  ],
+  "chessarama": [
+   "棋境漫游"
+  ],
+  "the operator": [
+   "接线疑云 The Operator"
+  ],
+  "cultist simulator": [
+   "密教模拟器 (Cultist Simulator)"
+  ],
+  "there is no game wrong dimension": [
+   "根本没有游戏"
+  ],
+  "legion td 2": [
+   "军团战争2 / Legion TD 2"
+  ],
+  "pilgrims": [
+   "朝圣者 (Pilgrims)"
+  ],
+  "kamaeru": [
+   "Kamaeru: 世蛙桃源"
+  ],
+  "machinarium": [
+   "机械迷城 (Machinarium)"
+  ],
+  "the battle of polytopia": [
+   "波利托邦 The Battle of Polytopia"
+  ],
+  "nightingale": [
+   "夜莺传说"
+  ],
+  "nightingale legacy mode": [
+   "夜莺传说"
+  ],
+  "gravity circuit": [
+   "重力回路"
+  ],
+  "samorost 3": [
+   "银河历险记3 (Samorost 3)"
+  ],
+  "scourgebringer": [
+   "灾厄逆刃"
+  ],
+  "songs of silence": [
+   "寂静之歌"
+  ],
+  "zoeti": [
+   "星咏之诗"
+  ],
+  "plateup": [
+   "速速上菜！"
+  ],
+  "gas station simulator": [
+   "加油站大亨"
+  ],
+  "new tales from the borderlands": [
+   "新无主之地传说"
+  ],
+  "hogwarts legacy": [
+   "霍格沃茨之遗"
+  ],
+  "jotunnslayer hordes of hel": [
+   "巨人杀手：暗黑之潮"
+  ],
+  "paradise killer": [
+   "天堂岛杀手"
+  ],
+  "cassette beasts": [
+   "Cassette Beasts 磁带妖怪"
+  ],
+  "wildgate": [
+   "无主星渊"
+  ],
+  "total war three kingdoms": [
+   "全面战争：三国"
+  ],
+  "hexguardian": [
+   "六方守护者"
+  ],
+  "isonzo": [
+   "伊松佐河"
+  ],
+  "total war rome ii emperor edition": [
+   "全面战争：罗马2 - 帝皇版"
+  ],
+  "total war attila": [
+   "全面战争：阿提拉"
+  ],
+  "potion permit": [
+   "杏林物语"
+  ],
+  "havendock": [
+   "海港物语 Havendock"
+  ],
+  "monster harvest": [
+   "植兽物语"
+  ],
+  "total war pharaoh dynasties": [
+   "全面战争：法老 王朝版"
+  ],
+  "oddsparks an automation adventure": [
+   "火花奇遇记：自动化冒险"
+  ],
+  "streets of rage 4": [
+   "怒之铁拳4"
+  ],
+  "trash goblin": [
+   "变废为宝哥布林"
+  ],
+  "monument valley 3": [
+   "纪念碑谷 3"
+  ],
+  "lonestar": [
+   "孤星猎人"
+  ],
+  "songs of conquest": [
+   "征服之歌"
+  ],
+  "moon mystery": [
+   "月球之谜 - Moon Mystery"
+  ],
+  "guild of dungeoneering ultimate edition": [
+   "地下城探险公会终极版 Guild of Dungeoneering Ultimate Edition"
+  ],
+  "the ouroboros king": [
+   "衔尾蛇国王"
+  ],
+  "citizen sleeper": [
+   "深空梦里人"
+  ],
+  "voidwrought": [
+   "星穹遗迹"
+  ],
+  "sophia the traveler": [
+   "旅人苏菲亚"
+  ],
+  "river city girls 2": [
+   "热血硬派国夫君外传 热血少女2"
+  ],
+  "symphony of war the nephilim saga": [
+   "战争交响曲：尼菲林传奇"
+  ],
+  "foretales": [
+   "预言奇谈"
+  ],
+  "sol cesto": [
+   "寻日之旅"
+  ],
+  "otxo": [
+   "孤狼 OTXO"
+  ],
+  "beholder conductor": [
+   "旁观者：列车长 Beholder: Conductor"
+  ],
+  "airship kingdoms adrift": [
+   "飞空艇时代：贸易帝国"
+  ],
+  "steelrising": [
+   "Steelrising 钢之崛起"
+  ],
+  "astral ascent": [
+   "星界战士"
+  ],
+  "shogun showdown": [
+   "将军 对决"
+  ],
+  "mindcop": [
+   "心灵警探"
+  ],
+  "mechabellum": [
+   "钢铁指挥官"
+  ],
+  "high on life": [
+   "高能人生"
+  ],
+  "drop duchy": [
+   "方块公国 (Drop Duchy)"
+  ],
+  "buried stars": [
+   "深埋之星"
+  ],
+  "asphalt legends": [
+   "狂野飙车：竞速传奇"
+  ],
+  "terrascape": [
+   "愿景之城 TerraScape"
+  ],
+  "out of sight": [
+   "熊视眈眈 (Out of Sight)"
+  ],
+  "agent a a puzzle in disguise": [
+   "Agent A - 伪装游戏"
+  ],
+  "bad cheese": [
+   "烂奶酪 (Bad Cheese)"
+  ],
+  "chants of sennaar": [
+   "巴别塔圣歌"
+  ],
+  "bioshock 2 remastered": [
+   "生化奇兵2 重制版"
+  ],
+  "bioshock remastered": [
+   "生化奇兵 重制版"
+  ],
+  "blacksad under the skin": [
+   "黑猫侦探：深入本质"
+  ],
+  "blade of darkness": [
+   "黑暗之刃"
+  ],
+  "brigador up armored edition": [
+   "叛击士 装甲强化版"
+  ],
+  "b path of the teal lotus": [
+   "波与月夜之青莲"
+  ],
+  "chasm the rift": [
+   "Chasm: The Rift | 深渊：地狱裂谷"
+  ],
+  "colt canyon": [
+   "柯尔特峡谷"
+  ],
+  "en garde": [
+   "击剑预备！"
+  ],
+  "fort solis": [
+   "索利斯堡"
+  ],
+  "golf with your friends": [
+   "友尽高尔夫"
+  ],
+  "hellslave": [
+   "地狱仆从"
+  ],
+  "hero of the kingdom ii": [
+   "王国英雄II"
+  ],
+  "hero s hour": [
+   "英雄之时"
+  ],
+  "king s bounty the legend": [
+   "国王的恩赐：传奇"
+  ],
+  "legend of keepers career of a dungeon manager": [
+   "魔王大人，击退勇者吧"
+  ],
+  "mafia ii definitive edition": [
+   "四海兄弟II 最终版"
+  ],
+  "mafia iii definitive edition": [
+   "四海兄弟 III：最终版"
+  ],
+  "mafia definitive edition": [
+   "四海兄弟: 最终版​"
+  ],
+  "necroking": [
+   "幽冥之王"
+  ],
+  "oaken": [
+   "精灵与橡木之歌 Oaken"
+  ],
+  "ozymandias bronze age empire sim": [
+   "法老王：青铜帝国 Ozymandias"
+  ],
+  "showgunners": [
+   "枪手真人秀"
+  ],
+  "south of the circle": [
+   "极圈以南"
+  ],
+  "spells secrets": [
+   "Spells & Secrets - 咒语与秘密"
+  ],
+  "star wars rebellion": [
+   "星球大战：银河赛车手"
+  ],
+  "sugardew island": [
+   "甘露岛 - 温馨的农场商店"
+  ],
+  "sunblaze": [
+   "闪耀火焰"
+  ],
+  "the last spell": [
+   "最后的咒语"
+  ],
+  "the smurfs 2 the prisoner of the green stone": [
+   "蓝精灵2：绿石之囚 (The Smurfs 2 - The Prisoner of the Green Stone)"
+  ],
+  "the textorcist the story of ray bibbia": [
+   "驭字修士：雷伊·比庇亚行传"
+  ],
+  "tomb raider the last revelation": [
+   "古墓丽影：亚特兰蒂斯遗迹"
+  ],
+  "tower of time": [
+   "时光之塔"
+  ],
+  "warhammer 40 000 chaos gate": [
+   "Warhammer 40,000：混沌之门 - 恶魔猎人"
+  ],
+  "wild country": [
+   "萌兽镇：建城卡斗"
+  ],
+  "yes your grace": [
+   "遵命, 陛下"
+  ],
+  "zoria age of shattering": [
+   "佐瑞亚：碎裂纪元"
+  ],
+  "grand theft auto v legacy": [
+   "Grand Theft Auto V 传承版"
+  ],
+  "endless legend": [
+   "无尽帝国"
+  ],
+  "the witcher 3 wild hunt remastered": [
+   "巫师3：狂猎 — 重制版"
+  ],
+  "shadow warrior 2": [
+   "影子武士2"
+  ],
+  "divinity original sin enhanced edition": [
+   "神界：原罪增强版"
+  ],
+  "xuan yuan sword the gate of firmament": [
+   "轩辕剑外传 穹之扉"
+  ],
+  "wallpaper engine": [
+   "Wallpaper Engine：壁纸引擎"
+  ],
+  "古剑奇谭二": [
+   "古剑奇谭二(GuJian2)"
+  ],
+  "古剑奇谭": [
+   "古剑奇谭(GuJian)"
+  ],
+  "three kingdoms the last warlord": [
+   "三国志汉末霸业"
+  ],
+  "sword and fairy 4": [
+   "仙剑奇侠传四"
+  ],
+  "sword and fairy 5": [
+   "仙剑奇侠传五"
+  ],
+  "sword and fairy 5 prequel": [
+   "仙剑奇侠传五前传"
+  ],
+  "chinese paladin sword and fairy": [
+   "新仙剑奇侠传 单机版"
+  ],
+  "chinese paladin sword and fairy 6": [
+   "仙剑奇侠传六"
+  ],
+  "神舞幻想 faith of danschant": [
+   "神舞幻想 Faith of Danschant"
+  ],
+  "chinese parents": [
+   "中国式家长"
+  ],
+  "gujian3": [
+   "古剑奇谭三(Gujian3)"
+  ],
+  "marvel s avengers the definitive edition": [
+   "Marvel’s Avengers |漫威复仇者终极版"
+  ],
+  "mass effect andromeda deluxe edition": [
+   "Mass Effect：Andromeda豪华版内容"
+  ],
+  "battlefield v": [
+   "战地风云 5"
+  ],
+  "mass effect legendary edition": [
+   "质量效应传奇版"
+  ],
+  "sniper ghost warrior contracts 2": [
+   "狙击手：幽灵战士契约 2"
+  ],
+  "battlefield 2042": [
+   "战地风云 2042"
+  ],
+  "sword and fairy 3": [
+   "仙剑奇侠传三"
+  ],
+  "sword and fairy 3 ex": [
+   "仙剑奇侠传三外传·问情篇"
+  ],
+  "sword and fairy 2": [
+   "仙剑奇侠传二"
+  ],
+  "need for speed unbound": [
+   "极品飞车：不羁"
+  ],
+  "nomad survival": [
+   "游牧生存"
+  ],
+  "ballads of hongye reborn": [
+   "东方：平野孤鸿"
+  ],
+  "knightica": [
+   "斗阵骑士 Knightica"
+  ],
+  "mark of the deep": [
+   "深渊之印"
+  ],
+  "bioshock infinite legacy edition": [
+   "生化奇兵：无限"
+  ],
+  "bioshock legacy edition": [
+   "生化奇兵 重制版"
+  ],
+  "bioshock 2 legacy edition": [
+   "生化奇兵2 重制版"
+  ],
+  "skull and bones": [
+   "碧海黑帆"
+  ],
+  "horn": [
+   "非洲之角"
+  ],
+  "abriss build to destroy": [
+   "一触即发"
+  ],
+  "my time at sandrock multiplayer": [
+   "沙石镇时光"
+  ]
+ }
+}

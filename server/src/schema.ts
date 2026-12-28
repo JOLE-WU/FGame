@@ -217,6 +217,9 @@ export const steamRatings = sqliteTable("steam_ratings", {
   iosAppId: text("ios_app_id"),
   iosName: text("ios_name"),
   iosCheckedAt: integer("ios_checked_at"),
+  // 游戏库中英文搜索用：Steam 官方简体中文名。null = 还没查过；
+  // 空字符串 = 查过、这款游戏没有官方中文名（不再重复请求）；非空 = 官方中文名。
+  nameZh: text("name_zh"),
 });
 
 export const appWatch = sqliteTable("app_watch", {

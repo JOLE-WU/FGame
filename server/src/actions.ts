@@ -6137,6 +6137,88 @@ function loadPcPortSnapshot(): PcPortSnapshotGame[] {
   }
 }
 
+/* ---------------------------------------------------------------- *
+ * 游戏库中英文别名索引：data/game-name-aliases.json 由
+ * scripts/build-game-aliases.mjs 生成（Steam 官方简体中文名 + 通行中文
+ * 译名表）。搜索本身在客户端做，这里只负责把别名挂到每条库条目上，
+ * 让「哈迪斯」能搜到 Hades、「Celeste」能搜到 蔚蓝。文件缺失时退化为
+ * 空表，不影响库的正常展示。
+ * ---------------------------------------------------------------- */
+type GameNameAliasIndex = {
+  mtime: number;
+  byAppid: Map<string, string[]>;
+  byTitle: Map<string, string[]>;
+};
+let gameNameAliasCache: GameNameAliasIndex | null = null;
+const EMPTY_ALIAS_INDEX: GameNameAliasIndex = { mtime: 0, byAppid: new Map(), byTitle: new Map() };
+
+function loadGameNameAliases(): GameNameAliasIndex {
+  const file = process.env.FGAME_GAME_ALIASES_FILE ?? join(process.cwd(), "data", "game-name-aliases.json");
+  try {
+    const mtime = statSync(file).mtimeMs;
+    if (gameNameAliasCache && gameNameAliasCache.mtime === mtime) return gameNameAliasCache;
+    const raw = JSON.parse(readFileSync(file, "utf8")) as { byAppid?: unknown; byTitle?: unknown };
+    const toMap = (v: unknown): Map<string, string[]> => {
+      const m = new Map<string, string[]>();
+      if (typeof v !== "object" || v === null) return m;
+      for (const [k, list] of Object.entries(v as Record<string, unknown>)) {
+        if (!Array.isArray(list)) continue;
+        const names = list.filter((x): x is string => typeof x === "string" && x.trim().length > 0);
+        if (names.length > 0) m.set(k, names);
+      }
+      return m;
+    };
+    gameNameAliasCache = { mtime, byAppid: toMap(raw.byAppid), byTitle: toMap(raw.byTitle) };
+    return gameNameAliasCache;
+  } catch {
+    return gameNameAliasCache ?? EMPTY_ALIAS_INDEX;
+  }
+}
+
+const hasHan = (s: string): boolean => /[\u4e00-\u9fff]/.test(s);
+
+/** 从 deals.title_zh 里抠出真正的中文游戏名（"《侏罗纪世界：进化 2》Jurassic… · …" → "侏罗纪世界：进化 2"）。 */
+function zhNameFromDealTitle(s: string | null | undefined): string | null {
+  if (!s) return null;
+  const t = s.trim();
+  if (!hasHan(t)) return null;
+  const m = /^《([^》]+)》/.exec(t);
+  const cand = (m?.[1] ?? t.split(/\s*·\s*/)[0] ?? "").trim();
+  return cand && hasHan(cand) ? cand : null;
+}
+
+/** Steam 官方简体中文名：IStoreBrowseService 批量接口（一次 60 个 appid）。
+ *  返回 appid → 名称（含中文的才算命中）；请求失败时返回 null，让调用方
+ *  保留旧缓存而不是把「没查到」写成「没有中文名」。 */
+async function fetchSteamZhNames(appids: string[]): Promise<Map<string, string> | null> {
+  const out = new Map<string, string>();
+  const ids = [...new Set(appids.filter((a) => /^\d+$/.test(a)))];
+  if (ids.length === 0) return out;
+  try {
+    const input = {
+      ids: ids.map((a) => ({ appid: Number(a) })),
+      context: { language: "schinese", country_code: "CN" },
+      data_request: { include_basic_info: true },
+    };
+    const res = await fetch(
+      `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`,
+      { headers: { "User-Agent": STEAM_PAGE_UA }, signal: AbortSignal.timeout(15000) },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { response?: { store_items?: unknown } };
+    const items = Array.isArray(data.response?.store_items) ? (data.response.store_items as Record<string, unknown>[]) : [];
+    for (const it of items) {
+      const id = String(it?.appid ?? "");
+      const rawName = typeof it?.name === "string" ? it.name.replace(/[™®©]/g, "").replace(/\s+/g, " ").trim() : "";
+      if (!id || !rawName) continue;
+      if (hasHan(rawName)) out.set(id, rawName);
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
   /* ---------------------------------------------------------------- *
    * 中文介绍：优先取该 App 在国区 App Store 的官方中文文案；没有本地化的
    * 再走有道演示接口分段机翻。独立服务没有 LLM 推理通道（ctx.inference
@@ -8905,6 +8987,11 @@ export const Actions = {
               // App Store page found", not "definitely not on iOS".
               iosAppId: z.string().nullable(),
               iosName: z.string().nullable(),
+              // 游戏库中英文搜索：中文名（没有则为 null）与全部别名
+              // （官方中文名 + 通行译名 + 中文领取标题），客户端按
+              // title / nameZh / aliases / iosName 统一做中英文匹配。
+              nameZh: z.string().nullable(),
+              aliases: z.array(z.string()),
             }),
           ),
         }),
@@ -8969,6 +9056,8 @@ export const Actions = {
         steamAppId: string | null;
         iosAppId: string | null;
         iosName: string | null;
+        nameZh: string | null;
+        aliases: string[];
       };
       // Official store links are built ONLY from identifiers captured at
       // sync time. Steam: the appid IS the extKey → the canonical app
@@ -9042,6 +9131,8 @@ export const Actions = {
           steamAppId: steamId,
           iosAppId: rate?.iosAppId ?? null,
           iosName: rate?.iosName ?? null,
+          nameZh: null,
+          aliases: [],
         });
       }
       const claimedAtByDeal = new Map<number, string>();
@@ -9162,6 +9253,8 @@ export const Actions = {
           steamAppId: claimedSteamId,
           iosAppId: claimedRate?.iosAppId ?? null,
           iosName: claimedRate?.iosName ?? null,
+          nameZh: null,
+          aliases: [],
         };
         byGroup.get(group)?.push(entry);
         for (const k of keys) idx.set(k, entry);
@@ -9199,6 +9292,38 @@ export const Actions = {
         // Amazon / Legacy groups only exist as Prime redemption channels:
         // show them once a claimed Prime game actually lands there.
         .filter((g) => (g.platform === "amazon" || g.platform === "legacy" ? g.entries.length > 0 : true));
+      // 中英文别名：把每条库条目的中文名/别名挂上去（搜索在客户端本地做）。
+      // 来源按可信度叠加：静态索引（Steam 官方中文名 + 通行译名）→ 运行时
+      // 抓到的 Steam 官方中文名 → 带中文名的领取条目。
+      const aliasIndex = loadGameNameAliases();
+      const dealZhByKey = new Map<string, string>();
+      for (const d of dealRows) {
+        const zh = zhNameFromDealTitle(d.titleZh);
+        if (!zh) continue;
+        const k = normName(baseTitle(d.title));
+        if (k && !dealZhByKey.has(k)) dealZhByKey.set(k, zh);
+      }
+      for (const g of groups) {
+        for (const e of g.entries) {
+          const baseKey = normName(baseTitle(e.title));
+          const seen = new Set<string>(baseKey ? [baseKey] : []);
+          const out: string[] = [];
+          const push = (v: string | null | undefined) => {
+            const t = (v ?? "").replace(/[《》]/g, "").replace(/\s+/g, " ").trim();
+            if (t.length < 2) return;
+            const k = normName(baseTitle(t));
+            if (!k || seen.has(k)) return;
+            seen.add(k);
+            out.push(t);
+          };
+          for (const v of aliasIndex.byTitle.get(baseKey) ?? []) push(v);
+          if (e.steamAppId) for (const v of aliasIndex.byAppid.get(e.steamAppId) ?? []) push(v);
+          push(ratingByKey.get(baseKey)?.nameZh);
+          push(dealZhByKey.get(baseKey));
+          e.aliases = out;
+          e.nameZh = out.find(hasHan) ?? null;
+        }
+      }
       // Library view/sort preferences are remembered per account (meta,
       // keyed by owner id — the legacy pool is owner 0).
       let prefs = { view: "list" as "list" | "grid" | "compact", sort: "default" as "default" | "playtime" | "name" | "recent" | "rating", folded: [] as string[] };
@@ -9245,6 +9370,8 @@ export const Actions = {
           // App Store release of the same game, for the library's iOS tag.
           iosAppId: z.string().nullable(),
           iosName: z.string().nullable(),
+          // 游戏库搜索用：Steam 官方简体中文名（没有则为 null）。
+          nameZh: z.string().nullable(),
         }),
       ),
       // 还有标题没轮到查 iOS（单次有条数上限），客户端可以过一会儿再来一轮。
@@ -9274,11 +9401,32 @@ export const Actions = {
         if (k && !unique.has(k)) unique.set(k, { title: g.title, appid: g.appid ?? null });
       }
 
+      // Steam 官方简体中文名：一次批量接口就能拿完本批（最多 40 个），比
+      // 逐个抓页面便宜得多。nameZh 为 null（从未查过）的才查；查完没有
+      // 中文名的写空串，避免每次开库都重复请求。请求失败时不写，保留旧值。
+      const zhFetched = new Map<string, string>();
+      {
+        const wanted: { key: string; appid: string }[] = [];
+        for (const [key, g] of unique) {
+          const hit = cache.get(key);
+          if (hit?.nameZh != null) continue;
+          const appid = g.appid ?? hit?.appid ?? null;
+          if (appid && /^\d+$/.test(appid)) wanted.push({ key, appid });
+        }
+        for (let i = 0; i < wanted.length; i += 60) {
+          const chunk = wanted.slice(i, i + 60);
+          const got = await fetchSteamZhNames(chunk.map((w) => w.appid));
+          if (!got) continue;
+          for (const w of chunk) zhFetched.set(w.key, got.get(w.appid) ?? "");
+        }
+      }
+
       type Resolved = {
         score: number | null;
         reviewCount: number | null;
         iosAppId: string | null;
         iosName: string | null;
+        nameZh: string | null;
       };
       const resolved = new Map<string, Resolved>();
       // Bounded parallelism: the storefront tolerates ~8 concurrent page
@@ -9391,12 +9539,16 @@ export const Actions = {
                 : iosFresh
                   ? (hit?.iosCheckedAt ?? now)
                   : now,
+            // 中文名只在本批确实查到了结果时更新；查过没有的叫空串，
+            // 以后不再重复请求。
+            nameZh: zhFetched.has(key) ? (zhFetched.get(key) ?? "") : (hit?.nameZh ?? null),
           };
           resolved.set(key, {
             score: row.score,
             reviewCount: row.reviewCount,
             iosAppId: row.iosAppId,
             iosName: row.iosName,
+            nameZh: row.nameZh || null,
           });
           if (iosSkipped || box.iosFailed) iosUnfinished++;
           await db
@@ -9416,6 +9568,7 @@ export const Actions = {
             reviewCount: hit?.reviewCount ?? null,
             iosAppId: hit?.iosAppId ?? null,
             iosName: hit?.iosName ?? null,
+            nameZh: hit?.nameZh ?? null,
           };
         }),
         iosPending: iosUnfinished > 0,

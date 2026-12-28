@@ -7587,6 +7587,33 @@ function libGroupCovers(entries: LibraryEntry[], slots = 4): string[] {
   return Array.from({ length: slots }, (_, i) => picked[i % picked.length]!);
 }
 
+/** 游戏库搜索的归一化：全角半角统一、大小写无关、去掉标点与空格。 */
+function normLibSearch(s: string): string {
+  return s
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, "");
+}
+
+function libSearchTerms(query: string): string[] {
+  return query
+    .trim()
+    .split(/\s+/)
+    .map(normLibSearch)
+    .filter(Boolean);
+}
+
+/**
+ * 库条目是否命中搜索词。名字池 = 平台原名 + iOS 名称 + 服务端挂上来的
+ * aliases（Steam 官方中文名、通行中文译名、中文领取标题）。中英文一视同仁：
+ * 搜「哈迪斯」命中 Hades，搜「Hades」或「celeste」也能命中带中文名的条目。
+ */
+function libEntryMatchesTerms(entry: LibraryEntry, terms: string[]): boolean {
+  if (terms.length === 0) return true;
+  const pool = [entry.title, entry.iosName ?? "", ...entry.aliases].map(normLibSearch).filter(Boolean);
+  return terms.every((t) => pool.some((name) => name.includes(t)));
+}
+
 function sortLibEntries(entries: LibraryEntry[], sort: LibSort): LibraryEntry[] {
   if (sort === "default") return entries;
   const arr = [...entries];
@@ -7665,8 +7692,9 @@ function DevicePlatformMarks({ platforms, className }: { platforms: ("pc" | "mob
   );
 }
 
-function LibraryEntryRow({ entry, onRemoveClaimed, onOpen, authToken }: { entry: LibraryEntry; onRemoveClaimed: (dealId: number) => void; onOpen: (entry: LibraryEntry) => void; authToken?: string }) {
+function LibraryEntryRow({ entry, onRemoveClaimed, onOpen, authToken, showAlias }: { entry: LibraryEntry; onRemoveClaimed: (dealId: number) => void; onOpen: (entry: LibraryEntry) => void; authToken?: string; showAlias?: boolean }) {
   const { remove, pending } = useRemoveLibraryEntry(entry, authToken, onRemoveClaimed);
+  const alias = showAlias && entry.nameZh && normLibSearch(entry.nameZh) !== normLibSearch(entry.title) ? entry.nameZh : null;
   return (
     <div
       role="button"
@@ -7689,7 +7717,8 @@ function LibraryEntryRow({ entry, onRemoveClaimed, onOpen, authToken }: { entry:
           <DevicePlatformMarks platforms={entry.devicePlatforms} />
           <RatingBadge score={entry.rating} count={entry.ratingCount} className="ml-auto" />
         </div>
-        <p className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.03em] text-[var(--dim2)]">
+        <p className="mt-1 truncate font-mono text-[9.5px] uppercase tracking-[0.03em] text-[var(--dim2)]">
+          {alias ? <span className="normal-case tracking-normal text-[var(--accent)]">{alias} · </span> : null}
           {entry.origin === "sync" ? "同步" : entry.origin === "claimed" ? "已领" : "手动"}
           {` · ${playtimeLabel(entry.playtimeMinutes)}`}
         </p>
@@ -7746,7 +7775,8 @@ function IosPortTag({ appId, name, className }: { appId: string | null; name?: s
  * over a title+playtime block — left a pale strip under the first card's
  * cover in light mode whenever its art was shorter than its neighbours'.)
  */
-function LibraryEntryGridCard({ entry, onOpen }: { entry: LibraryEntry; onOpen: (entry: LibraryEntry) => void }) {
+function LibraryEntryGridCard({ entry, onOpen, showAlias }: { entry: LibraryEntry; onOpen: (entry: LibraryEntry) => void; showAlias?: boolean }) {
+  const alias = showAlias && entry.nameZh && normLibSearch(entry.nameZh) !== normLibSearch(entry.title) ? entry.nameZh : null;
   return (
     <article
       role="button"
@@ -7785,12 +7815,16 @@ function LibraryEntryGridCard({ entry, onOpen }: { entry: LibraryEntry; onOpen: 
       ) : null}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] bg-gradient-to-t from-[rgba(5,8,20,0.82)] via-[rgba(5,8,20,0.38)] to-transparent px-2 pb-1.5 pt-7">
         <h4 className="line-clamp-2 text-[11px] font-bold leading-[1.25] text-white">{entry.title}</h4>
+        {alias ? (
+          <p className="mt-0.5 truncate text-[9.5px] font-medium leading-tight text-white/75">{alias}</p>
+        ) : null}
       </div>
     </article>
   );
 }
 
-function LibraryEntryCompactRow({ entry, onOpen }: { entry: LibraryEntry; onOpen: (entry: LibraryEntry) => void }) {
+function LibraryEntryCompactRow({ entry, onOpen, showAlias }: { entry: LibraryEntry; onOpen: (entry: LibraryEntry) => void; showAlias?: boolean }) {
+  const alias = showAlias && entry.nameZh && normLibSearch(entry.nameZh) !== normLibSearch(entry.title) ? entry.nameZh : null;
   return (
     <div
       role="button"
@@ -7806,6 +7840,7 @@ function LibraryEntryCompactRow({ entry, onOpen }: { entry: LibraryEntry; onOpen
       className="flex cursor-pointer items-center gap-2.5 border-b border-[var(--border)] py-2"
     >
       <h4 className="min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--text)]">{entry.title}</h4>
+      {alias ? <span className="max-w-[90px] flex-none truncate text-[10px] text-[var(--dim2)]">{alias}</span> : null}
       <IosPortTag appId={entry.iosAppId} name={entry.iosName} />
       <DevicePlatformMarks platforms={entry.devicePlatforms} />
       <RatingBadge score={entry.rating} count={entry.ratingCount} />
@@ -7908,6 +7943,9 @@ function LibraryGameDetail({
           </div>
         ) : null}
         <h1 className="mt-4 font-serif text-[24px] font-bold leading-[1.35] text-[var(--text)]">{entry.title}</h1>
+        {entry.nameZh && normLibSearch(entry.nameZh) !== normLibSearch(entry.title) ? (
+          <p className="mt-1 text-[13px] leading-snug text-[var(--dim)]">中文名：{entry.nameZh}</p>
+        ) : null}
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           <span className="rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-[7px] py-[5px] font-mono text-[9.5px] leading-none text-[var(--accent)]">{groupName}</span>
           <span className="rounded-[8px] border border-[var(--border)] px-[7px] py-[5px] font-mono text-[9.5px] leading-none text-[var(--dim)]">{libOriginLabel(entry.origin)}</span>
@@ -8576,6 +8614,8 @@ function MinePage({
   // 「已移植 iOS」筛选：跨平台把所有带 App Store 版号的游戏拉成一条平铺列表。
   // 只在本次会话生效，不进服务端偏好——它是临时视图，不是一个长期习惯。
   const [libIosOnly, setLibIosOnly] = useState(false);
+  // 库内搜索：本地过滤、即时生效（中英文名/别名都参与匹配），不落服务端偏好。
+  const [libQuery, setLibQuery] = useState("");
   // iOS 移植版是分批查的（一次 45 条，多了会被 App Store 限流）。服务端说还有
   // 没查完的，就隔一分钟自己再来一轮，用户不用反复进出页面。
   const [ratingsTick, setRatingsTick] = useState(0);
@@ -8638,11 +8678,29 @@ function MinePage({
   const data = accountsQuery.data;
   const groups = libraryQuery.data?.groups ?? [];
   const backToTop = useLibraryBackToTop(groups.length > 0);
+  // 搜索词与过滤：命中任一名字字段即可（title / nameZh / aliases / iosName），
+  // 空格分开的多个词要求全部命中。搜索时平台分组自动展开并只留有命中的组。
+  const libTerms = useMemo(() => libSearchTerms(libQuery), [libQuery]);
+  const libSearching = libTerms.length > 0;
+  const libMatchEntry = (e: LibraryEntry) => !libSearching || libEntryMatchesTerms(e, libTerms);
+  const libVisibleGroups = useMemo(
+    () =>
+      groups
+        .map((g) => ({ platform: g.platform, entries: g.entries.filter(libMatchEntry), total: g.entries.length }))
+        .filter((g) => !libSearching || g.entries.length > 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [groups, libSearching, libTerms],
+  );
+  const libTotalCount = groups.reduce((n, g) => n + g.entries.length, 0);
+  const libIosTotalCount = groups.reduce((n, g) => n + g.entries.filter((e) => !!e.iosAppId).length, 0);
+  const libMatchCount = libSearching
+    ? libVisibleGroups.reduce((n, g) => n + g.entries.length, 0)
+    : libTotalCount;
   // 跨平台的 iOS 移植清单。排序沿用当前 sort，但要在整条列表上排，
   // 所以先算出 key 的全局名次再按名次回填，避免每个平台各排一遍。
   const iosLibrary = (() => {
     const pairs = groups.flatMap((g) =>
-      g.entries.filter((e) => !!e.iosAppId).map((e) => ({ entry: e, platform: g.platform })),
+      g.entries.filter((e) => !!e.iosAppId && libMatchEntry(e)).map((e) => ({ entry: e, platform: g.platform })),
     );
     if (pairs.length <= 1) return pairs;
     const rank = new Map(sortLibEntries(pairs.map((p) => p.entry), libSort).map((e, i) => [e.key, i]));
@@ -8656,7 +8714,7 @@ function MinePage({
       return (
         <div className="grid grid-cols-3 gap-2">
           {items.map(({ entry, platform }) => (
-            <LibraryEntryGridCard key={entry.key} entry={entry} onOpen={(e) => setLibGame({ entry: e, group: platform })} />
+            <LibraryEntryGridCard key={entry.key} entry={entry} onOpen={(e) => setLibGame({ entry: e, group: platform })} showAlias={libSearching} />
           ))}
         </div>
       );
@@ -8665,7 +8723,7 @@ function MinePage({
       return (
         <div>
           {items.map(({ entry, platform }) => (
-            <LibraryEntryCompactRow key={entry.key} entry={entry} onOpen={(e) => setLibGame({ entry: e, group: platform })} />
+            <LibraryEntryCompactRow key={entry.key} entry={entry} onOpen={(e) => setLibGame({ entry: e, group: platform })} showAlias={libSearching} />
           ))}
         </div>
       );
@@ -8679,6 +8737,7 @@ function MinePage({
             authToken={authToken}
             onOpen={(e) => setLibGame({ entry: e, group: platform })}
             onRemoveClaimed={(dealId) => unclaim.mutate(dealId)}
+            showAlias={libSearching}
           />
         ))}
       </div>
@@ -9260,6 +9319,45 @@ function MinePage({
 
       {/* library */}
       <SectionHead no="03" title="游戏库" en="MY LIBRARY" />
+      <div className="relative mb-2">
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--dim2)]" aria-hidden="true">
+          <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4.5 4.5" />
+          </svg>
+        </span>
+        <input
+          type="search"
+          value={libQuery}
+          onChange={(e) => setLibQuery(e.target.value)}
+          placeholder="搜索游戏库：中英文名都可以，如 哈迪斯 / Hades"
+          aria-label="搜索游戏库（支持中英文名）"
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck={false}
+          enterKeyHint="search"
+          className="h-10 w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface2)] pl-9 pr-10 text-sm text-[var(--text)] outline-none backdrop-blur-md placeholder:text-[var(--dim2)] focus:border-[var(--accent)] [&::-webkit-search-cancel-button]:hidden"
+        />
+        {libQuery ? (
+          <button
+            type="button"
+            aria-label="清空搜索"
+            onClick={() => setLibQuery("")}
+            className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[11px] text-[var(--dim)]"
+          >
+            ✕
+          </button>
+        ) : null}
+      </div>
+      {libSearching && libMatchCount > 0 ? (
+        <p className="mb-2.5 flex flex-wrap items-center gap-1.5 text-[11px] leading-relaxed text-[var(--dim)]" aria-live="polite">
+          <span>找到</span>
+          <span className="font-mono text-[12px] font-bold text-[var(--accent)]">{libMatchCount}</span>
+          <span>款 / 共 {libIosOnly ? libIosTotalCount : libTotalCount} 款</span>
+          <span className="text-[var(--dim2)]">· 中英文名与别名自动匹配</span>
+        </p>
+      ) : null}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex h-8 items-center rounded-full bg-[var(--seg-track)] p-[3px] backdrop-blur-md" role="group" aria-label="游戏库展示方式">
           {(
@@ -9348,14 +9446,28 @@ function MinePage({
             </div>
           ) : (
             <p className="rounded-[14px] border border-dashed border-[var(--border)] px-4 py-5 text-center text-xs text-[var(--dim2)]">
-              游戏库里还没有识别到 iOS 移植版
+              {libSearching ? "已移植 iOS 的游戏里没有匹配项" : "游戏库里还没有识别到 iOS 移植版"}
             </p>
           )
+        ) : libSearching && libMatchCount === 0 ? (
+          <div className="rounded-[14px] border border-dashed border-[var(--border)] px-4 py-7 text-center">
+            <p className="text-sm font-bold text-[var(--text)]">没有找到「{libQuery.trim()}」</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--dim)]">
+              支持中文名、英文名与常见别名自动匹配，试试只输入几个字（例如「哈迪斯」或「Hades」）。
+            </p>
+            <button
+              type="button"
+              onClick={() => setLibQuery("")}
+              className="mt-3 rounded-full border border-[var(--border)] bg-[var(--surface2)] px-4 py-1.5 text-xs font-medium text-[var(--dim)]"
+            >
+              清空搜索
+            </button>
+          </div>
         ) : (
-          groups.map((group) => {
+          libVisibleGroups.map((group) => {
           const sorted = sortLibEntries(group.entries, libSort);
           const ptStatus = playtimeStatus.find((s) => s.platform === group.platform);
-          const folded = libFolded.includes(group.platform);
+          const folded = libSearching ? false : libFolded.includes(group.platform);
           const groupName = LIBRARY_GROUP_NAMES[group.platform] ?? group.platform;
           return (
             <section key={group.platform} aria-label={`${groupName} 游戏库`}>
@@ -9366,8 +9478,11 @@ function MinePage({
                   <button
                     type="button"
                     aria-expanded={!folded}
-                    aria-label={`${folded ? "展开" : "收起"}${groupName}游戏库`}
-                    onClick={() => toggleLibFold(group.platform)}
+                    aria-label={libSearching ? `${groupName}游戏库（搜索时已自动展开）` : `${folded ? "展开" : "收起"}${groupName}游戏库`}
+                    onClick={() => {
+                      // 搜索时分组强制展开：这里不再折叠，免得命中结果被藏起来。
+                      if (!libSearching) toggleLibFold(group.platform);
+                    }}
                     className={`relative isolate flex min-h-[62px] w-full items-center gap-3 overflow-hidden rounded-[18px] border border-white/10 px-3 py-3 text-left transition-transform duration-200 active:scale-[0.985] ${folded ? "" : "mb-2.5"}`}
                     style={{
                       backgroundImage: `radial-gradient(26% 92% at 5% 50%, ${brand.core}, transparent 72%), radial-gradient(52% 150% at 2% 52%, ${brand.bloom}, transparent 68%), radial-gradient(56% 118% at 100% -30%, ${brand.bloom2}, transparent 62%), linear-gradient(112deg, ${brand.tint[0]} 0%, ${brand.tint[1]} 44%, ${brand.tint[2]} 100%)`,
@@ -9480,7 +9595,7 @@ function MinePage({
                         {/* Count lives beside the name: on a narrow phone the
                             right edge is needed for the chevron alone. */}
                         <span className="flex-none rounded-full border border-white/15 bg-white/[0.14] px-1.5 py-[2px] font-mono text-[9px] leading-none text-white/90">
-                          {group.entries.length} 款
+                          {libSearching ? `${group.entries.length}/${group.total}` : group.entries.length} 款
                         </span>
                       </span>
                       <span className="mt-[3px] block font-mono text-[8.5px] font-semibold uppercase tracking-[0.16em] text-white/55">{brand.en}</span>
